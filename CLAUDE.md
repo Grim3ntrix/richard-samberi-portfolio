@@ -9,9 +9,19 @@ projects, technology direction, and missing information — live in
 [.claude/project-context.md](.claude/project-context.md). Read that file instead of
 re-deriving context from the repository.
 
+Next.js ships its own agent rules in [AGENTS.md](AGENTS.md). That file is generated and
+re-added by `next dev` — never hand-edit it, and keep it committed so the tree stays clean.
+
+@AGENTS.md
+
 ## Current phase
 
-Phase 0 — Repository Foundation. No application code exists yet.
+Phase 1 — Application Scaffold: **complete and verified** (lint, type check, and production
+build all pass; both routes prerender as static).
+
+The application shell exists. There is no portfolio content, design system, or deployment
+configuration yet. Phase 2 — Content Architecture is next, and must not be started
+automatically.
 
 ## Primary goal
 
@@ -60,6 +70,9 @@ Never silently guess.
 - Do not re-read unchanged files, and do not run broad recursive scans.
 - Never inspect generated or dependency directories: `node_modules/`, `.next/`, `out/`,
   `dist/`, `build/`, `coverage/`.
+  - Single exception: Next.js ships version-accurate documentation at
+    `node_modules/next/dist/docs/`. Read a specific file there when you need to confirm
+    Next.js 16 API behaviour. Never scan the directory broadly.
 
 ## Phase discipline
 

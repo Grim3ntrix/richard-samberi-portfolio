@@ -48,10 +48,21 @@ application development, AI API integration, AI workflow design.
 The portfolio may eventually include one small genuine AI experiment. Do not describe any
 existing project as AI-powered unless it actually is.
 
-## Technology direction — not yet decided
+## Technology direction — confirmed in Phase 1
 
-A modern, static-first web application. Likely candidates: Next.js, React, TypeScript,
-Tailwind CSS. To be evaluated and confirmed in Phase 1, not assumed.
+A modern, static-first web application:
+
+- **Next.js 16** — App Router, Turbopack, static-first rendering
+- **React 19**
+- **TypeScript 5** — strict mode
+- **Tailwind CSS 4** — via `@tailwindcss/postcss`
+- **ESLint 9** — `eslint-config-next` flat config
+
+No UI component library, animation library, or state-management library is installed. Add
+dependencies only when a phase genuinely requires them.
+
+Typography, colour, and design tokens are deliberately undecided — they belong to the design
+system phase, not the scaffold.
 
 ## Deployment direction — not yet decided
 
