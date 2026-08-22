@@ -102,5 +102,15 @@ Never silently guess.
 
 Implement only the current phase; never start the next one automatically.
 
-At the end of a phase: verify the work, summarize the changes, list remaining work, recommend
-a conventional commit message, then stop. Commit only when explicitly asked.
+At the end of a phase: verify the work, update the documentation, summarize the changes, list
+remaining work, recommend a conventional commit message, then stop. Commit only when
+explicitly asked.
+
+Updating the documentation is part of finishing a phase, not an afterthought — it went stale
+through Phases 1 and 2 and had to be repaired later. Three files must match reality before a
+phase is reported complete:
+
+- `README.md` — the status line, the overview, the project structure, and the `← current`
+  marker in the phase list. This one is public and is read as part of the portfolio.
+- `CLAUDE.md` — the "Current phase" section above.
+- `.claude/project-context.md` — decisions made and "Missing information".

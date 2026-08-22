@@ -2,7 +2,7 @@
 
 Source code for my personal developer portfolio.
 
-**Status: Phase 1 — Application Scaffold**
+**Status: Phase 2 — Content Architecture** (complete, including refinement 01)
 
 ## Overview
 
@@ -14,8 +14,9 @@ This repository contains my personal developer portfolio. The site is intended t
 - skills
 - AI engineering experimentation
 
-The application scaffold now exists. No portfolio content, design system, or deployment is in
-place yet — those arrive in later phases.
+The typed content layer now exists and the application renders from it. The design system,
+confirmed project content, and deployment arrive in later phases. Personal links are
+placeholders today and are excluded from production builds until real values land.
 
 ## Stack
 
@@ -29,6 +30,30 @@ ESLint 9          eslint-config-next flat config
 
 No UI component library, animation library, state-management library, database, CMS, or
 authentication is installed. Dependencies are added only when a phase genuinely needs them.
+
+## Content architecture
+
+Content is plain typed TypeScript under `src/content/`, read through a single entry point
+(`@/content`). No MDX, CMS, or database: the site is static-first and the content is small
+enough that types and selectors do the work a CMS would.
+
+The model covers professional identity, about, skills, projects with optional case studies,
+experience, education, engineering journey, experiments, certifications, current learning,
+and contact. A case study is all-optional — context, problem, approach, architecture,
+implementation, challenges, decisions, testing, outcome, lessons — so a project states only
+what it can evidence and stays concise otherwise.
+
+Three rules are enforced by the types and selectors rather than by convention:
+
+- **Nothing unverified renders.** A project is a `draft | published` union, and promoting
+  one requires a summary, role, and stack — so a partially evidenced case study fails type
+  checking instead of shipping.
+- **Placeholder links never ship.** Placeholders use the reserved `.invalid` TLD (RFC 2606),
+  render in development so the section can be designed, and are stripped from production
+  builds.
+- **No dead links or empty sections.** One selector answers "does this section have
+  content?", and the page, the hero actions, and any future navigation all read it — so a
+  link can never point at a section that was not rendered.
 
 ## Requirements
 
@@ -54,8 +79,23 @@ npm start        # serve the production build
 src/
   app/
     globals.css        Tailwind CSS entry point
-    layout.tsx         root layout
-    page.tsx           home route (placeholder shell)
+    layout.tsx         root layout; metadata derived from the content layer
+    page.tsx           home route; renders the content layer
+  content/
+    types.ts           the content model
+    index.ts           public API (@/content) and selectors
+    site.ts            site metadata
+    profile.ts         professional identity
+    about.ts           about narrative
+    skills.ts          technology groups
+    projects.ts        projects and case studies
+    experience.ts      roles held
+    education.ts       qualifications
+    journey.ts         engineering journey
+    experiments.ts     self-directed experiments
+    certifications.ts  credentials
+    learning.ts        current learning direction
+    contact.ts         contact channels and link registry
 tasks/
   phase-00.md          phase specifications
   ...
@@ -75,9 +115,9 @@ LICENSE
 ## Development phases
 
 ```text
-Phase 0 — Repository foundation
-Phase 1 — Application scaffold   ← current
-Phase 2 — Content architecture
+Phase 0 — Repository foundation    done
+Phase 1 — Application scaffold     done
+Phase 2 — Content architecture     ← current (refinement 01 applied)
 Phase 3 — Design system
 Phase 4 — Core portfolio
 Phase 5 — Project case studies
@@ -86,6 +126,8 @@ Phase 7 — UX / recruiter review
 Phase 8 — SEO / accessibility / performance
 Phase 9 — Deployment
 ```
+
+Each phase is specified in `tasks/` and reviewed before the next one starts.
 
 ## License
 
