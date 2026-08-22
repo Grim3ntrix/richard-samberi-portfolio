@@ -1,57 +1,43 @@
 import type { Profile } from "./types";
 
 /**
- * Identity and contact details.
+ * Professional identity.
  *
- * The link hrefs below are **placeholders**, flagged with `placeholder: true`. They use the
- * reserved `.invalid` TLD (RFC 2606), so they can never resolve to a real site or reach a
- * real person's inbox. They render in `npm run dev` so the contact section can be built and
- * designed, and `getVisibleLinks()` drops them from production builds.
+ * Identity only — contact links live in `contact.ts`, the longer narrative lives in
+ * `about.ts`. The split keeps one home per fact: the hero states the positioning, the
+ * about section explains the work, and neither repeats the other.
  *
- * To go live: replace the href with the real value and delete the `placeholder` flag.
+ * `availability`, `location`, and `image` are `null` because the developer has not stated
+ * them. An availability badge in particular is a claim about their real situation, so it
+ * is left unset rather than guessed.
+ *
+ * Both actions target sections rather than URLs, so neither can point at a placeholder.
+ * They appear as soon as their section has content — see `getCallToActions`.
  */
 export const profile: Profile = {
   name: "Richard Samberi",
   role: "Associate Software Engineer / Web Developer",
-  summary:
-    "Associate Software Engineer and Web Developer. I work across PHP and Laravel on " +
-    "the back end and React, Inertia.js, and Tailwind CSS on the front end, with MySQL " +
-    "for data.",
-  about: [
-    "I'm an Associate Software Engineer and Web Developer. Most of my work is full-stack: " +
-      "Laravel and PHP on the server, React and Tailwind CSS on the client, and MySQL " +
-      "underneath.",
-    "Day to day that means building REST APIs, writing object-oriented PHP inside an MVC " +
-      "structure, working with Vite and Inertia.js on the front end, and using Git and " +
-      "GitHub for version control. I'm currently focused on AI-assisted development and " +
-      "how coding agents fit into a real engineering workflow.",
+  tagline:
+    "I build full-stack web applications — Laravel and PHP on the server, React and " +
+    "Tailwind CSS on the client.",
+  intro: [
+    "Most of my work spans both ends of a web application: REST APIs and " +
+      "object-oriented PHP inside an MVC structure, a React front end wired up with " +
+      "Inertia.js and Vite, and MySQL underneath.",
   ],
   location: null,
+  availability: null,
   image: null,
-  links: [
+  actions: [
     {
-      id: "email",
-      label: "Email",
-      href: "mailto:placeholder@example.invalid",
-      placeholder: true,
+      label: "View projects",
+      target: { kind: "section", id: "projects" },
+      emphasis: "primary",
     },
     {
-      id: "github",
-      label: "GitHub",
-      href: "https://example.invalid/PLACEHOLDER-github-profile",
-      placeholder: true,
-    },
-    {
-      id: "linkedin",
-      label: "LinkedIn",
-      href: "https://example.invalid/PLACEHOLDER-linkedin-profile",
-      placeholder: true,
-    },
-    {
-      id: "resume",
-      label: "Resume",
-      href: "https://example.invalid/PLACEHOLDER-resume.pdf",
-      placeholder: true,
+      label: "Get in touch",
+      target: { kind: "section", id: "contact" },
+      emphasis: "secondary",
     },
   ],
 };

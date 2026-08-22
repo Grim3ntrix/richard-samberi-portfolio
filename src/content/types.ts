@@ -7,16 +7,76 @@
  *   structurally required) or absent (when it is optional). It is never a fake value.
  * - A project can only be rendered once it carries real, developer-confirmed content;
  *   the `Project` union makes that a compile-time requirement rather than a convention.
+ * - Deep case-study content is optional and partial by design: a project states only the
+ *   sections it can actually evidence, and stays concise otherwise.
  * - These types describe data only. Presentation lives in the app layer.
  */
 
+/* -------------------------------------------------------------------------- */
+/* Shared                                                                     */
+/* -------------------------------------------------------------------------- */
+
+/** An image with the intrinsic dimensions `next/image` needs and required alt text. */
+export interface ImageAsset {
+  readonly src: string;
+  readonly alt: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The profile photo. Same shape as any other image asset. */
+export type ProfileImage = ImageAsset;
+
+/**
+ * Every section the portfolio can render.
+ *
+ * Doubles as the in-page anchor id, so a call to action, a future nav, and the page itself
+ * all agree on what exists — see `isSectionAvailable`.
+ */
+export type SectionId =
+  | "about"
+  | "skills"
+  | "experience"
+  | "education"
+  | "journey"
+  | "projects"
+  | "experiments"
+  | "certifications"
+  | "learning"
+  | "contact";
+
+/* -------------------------------------------------------------------------- */
+/* Site                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export interface SiteMeta {
+  readonly title: string;
+  readonly description: string;
+  /** Canonical origin, e.g. `https://example.com`. `null` until a domain is chosen. */
+  readonly url: string | null;
+  readonly locale: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Links                                                                      */
+/* -------------------------------------------------------------------------- */
+
 /** A link the site may render, once a real destination exists. */
 export type LinkId = "email" | "github" | "linkedin" | "resume";
+
+/**
+ * What a link is for. Lets the app tell a way of getting in touch apart from a profile to
+ * browse or a document to download, without keeping a second list of the same URLs.
+ */
+export type LinkKind = "contact" | "profile" | "document";
 
 export interface ProfileLink {
   readonly id: LinkId;
   /** Accessible label. Safe to display even while `href` is null. */
   readonly label: string;
+  readonly kind: LinkKind;
+  /** One line of recruiter-facing context: what this link leads to. */
+  readonly description?: string;
   /**
    * Absolute URL (or `mailto:`), or `null` while the value is unknown.
    * Never a placeholder — a null href must not be rendered as a link.
@@ -36,34 +96,94 @@ export interface ProfileLink {
 /** A `ProfileLink` narrowed to one that has a real destination. */
 export type ResolvedProfileLink = ProfileLink & { readonly href: string };
 
-export interface ProfileImage {
-  readonly src: string;
-  readonly alt: string;
-  readonly width: number;
-  readonly height: number;
+/* -------------------------------------------------------------------------- */
+/* Professional identity                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Job-seeking status. A claim about the developer's situation, so it stays `null` until
+ * they state it — an incorrect "open to work" badge is a real-world problem, not a
+ * styling gap.
+ */
+export type AvailabilityStatus = "open-to-opportunities" | "employed" | "unavailable";
+
+export interface Availability {
+  readonly status: AvailabilityStatus;
+  /** Short badge text, e.g. "Open to opportunities". */
+  readonly label: string;
+  /** Optional qualifier, e.g. a preferred arrangement. Omit rather than invent. */
+  readonly detail?: string;
+}
+
+/**
+ * Where a call to action leads.
+ *
+ * A `link` target routes through the same link rules as the contact section, so a call to
+ * action can never point at a placeholder in production. A `section` target resolves to an
+ * in-page anchor only when that section actually has content.
+ */
+export type CallToActionTarget =
+  | { readonly kind: "link"; readonly id: LinkId }
+  | { readonly kind: "section"; readonly id: SectionId };
+
+export interface CallToAction {
+  readonly label: string;
+  readonly target: CallToActionTarget;
+  readonly emphasis: "primary" | "secondary";
+}
+
+/** A `CallToAction` whose target exists and is safe to render. */
+export interface ResolvedCallToAction {
+  readonly label: string;
+  readonly href: string;
+  readonly emphasis: "primary" | "secondary";
 }
 
 export interface Profile {
   readonly name: string;
   /** Job-title positioning. Kept honest; never inflated. */
   readonly role: string;
-  readonly summary: string;
-  /** Long-form "about me", one string per paragraph. */
-  readonly about: readonly string[];
+  /** One-sentence positioning statement. The headline claim of the portfolio. */
+  readonly tagline: string;
+  /** Longer introduction for the hero, one string per paragraph. May be empty. */
+  readonly intro: readonly string[];
   /** `null` until supplied. */
   readonly location: string | null;
+  /** `null` until the developer states their status. */
+  readonly availability: Availability | null;
   /** `null` until a real image is supplied. */
   readonly image: ProfileImage | null;
-  readonly links: readonly ProfileLink[];
+  /** Primary and secondary actions. Unresolvable targets are dropped, not faked. */
+  readonly actions: readonly CallToAction[];
 }
 
-export interface SiteMeta {
-  readonly title: string;
-  readonly description: string;
-  /** Canonical origin, e.g. `https://example.com`. `null` until a domain is chosen. */
-  readonly url: string | null;
-  readonly locale: string;
+/* -------------------------------------------------------------------------- */
+/* About                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The about section.
+ *
+ * Deliberately more than a prose blob and deliberately not the resume summary: the resume
+ * lists history, this explains how the developer works and where they are heading. Every
+ * entry must trace to something the developer has actually said or built.
+ */
+export interface About {
+  /** Professional introduction, one string per paragraph. */
+  readonly intro: readonly string[];
+  /** What the developer likes working on. */
+  readonly interests: readonly string[];
+  /** What they are actively building with now. */
+  readonly focus: readonly string[];
+  /** Where they are heading next. `null` until stated. */
+  readonly direction: string | null;
+  /** Brief personal/professional context. Omit rather than pad. */
+  readonly personalContext?: readonly string[];
 }
+
+/* -------------------------------------------------------------------------- */
+/* Skills                                                                     */
+/* -------------------------------------------------------------------------- */
 
 export type SkillGroupId = "backend" | "frontend" | "database" | "engineering";
 
@@ -74,12 +194,117 @@ export interface SkillGroup {
   readonly skills: readonly string[];
 }
 
+/* -------------------------------------------------------------------------- */
+/* Projects                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/** What kind of thing the project is. */
+export type ProjectType =
+  | "web-application"
+  | "internal-tool"
+  | "integration"
+  | "experiment"
+  | "library";
+
+/**
+ * The project's real-world state.
+ *
+ * Distinct from `status`, which is this content layer's publication state: a project can
+ * be `maintained` in the real world and still `draft` here because its case study has not
+ * been confirmed.
+ */
+export type ProjectLifecycle = "in-development" | "maintained" | "completed" | "archived";
+
+/** When the work happened. `end: null` means ongoing. Omit the field rather than guess. */
+export interface ProjectPeriod {
+  /** Year or `YYYY-MM`. */
+  readonly start: string;
+  /** Year or `YYYY-MM`; `null` means ongoing. */
+  readonly end: string | null;
+}
+
 export type ProjectLinkKind = "repository" | "demo" | "case-study";
 
 export interface ProjectLink {
   readonly kind: ProjectLinkKind;
   readonly label: string;
   readonly href: string;
+}
+
+/** A screenshot or other visual. Real captured media only — never a mock-up. */
+export interface ProjectMedia extends ImageAsset {
+  readonly caption?: string;
+}
+
+/** A concrete problem hit while building, and what was done about it. */
+export interface EngineeringChallenge {
+  readonly id: string;
+  readonly challenge: string;
+  readonly resolution: string;
+  /** What measurably changed, only when it can be evidenced. */
+  readonly outcome?: string;
+}
+
+/**
+ * A decision and its reasoning.
+ *
+ * Demonstrating engineering judgement is a primary goal of this portfolio, so a decision
+ * always carries its rationale; alternatives and trade-offs are optional depth.
+ */
+export interface TechnicalDecision {
+  readonly id: string;
+  readonly decision: string;
+  readonly rationale: string;
+  readonly alternatives?: readonly string[];
+  readonly tradeoffs?: readonly string[];
+}
+
+/** The prose case-study sections, in presentation order. */
+export type CaseStudyNarrativeId =
+  | "context"
+  | "problem"
+  | "approach"
+  | "architecture"
+  | "implementation"
+  | "testing"
+  | "outcome"
+  | "lessons";
+
+/**
+ * A deep technical narrative attached to a project.
+ *
+ * Every member is optional: the model supports a full case study without demanding one, so
+ * a project with only a problem and an approach is valid and renders exactly those two.
+ * Prose members hold one string per paragraph; challenges and decisions are structured
+ * because their shape is genuinely richer than prose.
+ *
+ * Rendered in a fixed order — see `getCaseStudyNarrative` — so authoring order cannot
+ * change how a case study reads.
+ */
+export interface CaseStudy {
+  /** The situation the work sat in: who it was for, what already existed. */
+  readonly context?: readonly string[];
+  readonly problem?: readonly string[];
+  /** How the problem was approached before any code. */
+  readonly approach?: readonly string[];
+  /** How the solution is put together. */
+  readonly architecture?: readonly string[];
+  /** How it was actually built. */
+  readonly implementation?: readonly string[];
+  readonly challenges?: readonly EngineeringChallenge[];
+  readonly decisions?: readonly TechnicalDecision[];
+  /** Testing and reliability work. */
+  readonly testing?: readonly string[];
+  /** What shipped and what it changed. No invented metrics. */
+  readonly outcome?: readonly string[];
+  readonly lessons?: readonly string[];
+}
+
+/** One prose case-study section, resolved for rendering. */
+export interface CaseStudyNarrativeSection {
+  readonly id: CaseStudyNarrativeId;
+  readonly heading: string;
+  readonly paragraphs: readonly string[];
 }
 
 interface ProjectIdentity {
@@ -100,20 +325,60 @@ export interface DraftProject extends ProjectIdentity {
   readonly missing: readonly string[];
 }
 
-/** A project with enough confirmed content to be shown publicly. */
+/**
+ * A project with enough confirmed content to be shown publicly.
+ *
+ * `summary`, `role`, and `stack` are required: those three are the minimum that makes a
+ * project entry worth a recruiter's attention. Everything else is optional depth — omit
+ * rather than guess.
+ */
 export interface PublishedProject extends ProjectIdentity {
   readonly status: "published";
   readonly summary: string;
   /** The developer's own contribution — not the whole team's. */
   readonly role: string;
   readonly stack: readonly string[];
-  /** Optional: omit rather than guess. */
-  readonly timeline?: string;
+  readonly type?: ProjectType;
+  readonly lifecycle?: ProjectLifecycle;
+  readonly period?: ProjectPeriod;
+  /** Notable features and capabilities, for the project card. */
   readonly highlights?: readonly string[];
+  /** Surfaces the project above the rest — see `getFeaturedProjects`. */
+  readonly featured?: true;
+  readonly media?: readonly ProjectMedia[];
   readonly links?: readonly ProjectLink[];
+  readonly caseStudy?: CaseStudy;
 }
 
 export type Project = DraftProject | PublishedProject;
+
+/* -------------------------------------------------------------------------- */
+/* Experiments                                                                */
+/* -------------------------------------------------------------------------- */
+
+export type ExperimentStatus = "exploring" | "prototype" | "shipped" | "paused";
+
+/**
+ * A small self-directed experiment, including AI experiments.
+ *
+ * Separate from `Project` on purpose: an experiment is honest about being an experiment,
+ * which is what makes it safe to show. This is also the only place AI work belongs — no
+ * client or work project is described as AI-powered unless it genuinely is.
+ */
+export interface Experiment {
+  readonly id: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly status: ExperimentStatus;
+  readonly stack?: readonly string[];
+  /** What the experiment actually taught the developer. */
+  readonly learnings?: readonly string[];
+  readonly links?: readonly ProjectLink[];
+}
+
+/* -------------------------------------------------------------------------- */
+/* Learning                                                                   */
+/* -------------------------------------------------------------------------- */
 
 /** Something the developer is actively learning. Not a claimed capability. */
 export interface LearningTopic {
@@ -125,6 +390,10 @@ export interface LearningFocus {
   readonly heading: string;
   readonly topics: readonly LearningTopic[];
 }
+
+/* -------------------------------------------------------------------------- */
+/* Credentials and history                                                    */
+/* -------------------------------------------------------------------------- */
 
 /**
  * A credential the developer actually holds.
@@ -143,6 +412,13 @@ export interface Certification {
   readonly credentialUrl?: string;
 }
 
+export type EmploymentType =
+  | "full-time"
+  | "part-time"
+  | "contract"
+  | "internship"
+  | "freelance";
+
 /**
  * A role held. Requires real employer, title, and dates — omit optional fields rather
  * than approximating them.
@@ -155,7 +431,63 @@ export interface ExperienceEntry {
   readonly start: string;
   /** `null` means current. */
   readonly end: string | null;
+  readonly employmentType?: EmploymentType;
+  readonly location?: string;
   readonly summary?: string;
   readonly highlights?: readonly string[];
   readonly stack?: readonly string[];
+}
+
+/**
+ * A completed or in-progress qualification.
+ *
+ * Held to the same standard as `Certification` and `ExperienceEntry`: an invented
+ * institution or degree is a false credential claim, so entries are real or absent.
+ */
+export interface EducationEntry {
+  readonly id: string;
+  /** The qualification as awarded, e.g. "BS Information Technology". */
+  readonly credential: string;
+  readonly institution: string;
+  /** Year or `YYYY-MM`. */
+  readonly start: string;
+  /** `null` means in progress. */
+  readonly end: string | null;
+  /** Field or specialisation, when it adds something the credential does not. */
+  readonly focus?: string;
+  readonly highlights?: readonly string[];
+}
+
+/**
+ * A step in the developer's engineering journey.
+ *
+ * The journey is the narrative layer over experience and education: how the developer got
+ * here and how they have grown, rather than a list of employers. Entries are ordered
+ * oldest-first in the data and reversed for display where a recent-first reading is wanted.
+ */
+export interface JourneyMilestone {
+  readonly id: string;
+  /** A real year or range, e.g. "2024" or "2023–2024". Never approximated. */
+  readonly period: string;
+  readonly title: string;
+  readonly description: string;
+  readonly kind?: "education" | "work" | "learning" | "project";
+}
+
+/* -------------------------------------------------------------------------- */
+/* Contact                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * How to reach the developer.
+ *
+ * Owns the link registry, so every URL in the portfolio — contact section, calls to
+ * action, recruiter resources — has exactly one definition and one set of rules.
+ */
+export interface Contact {
+  /** An invitation to get in touch. No promises about response times. */
+  readonly blurb: readonly string[];
+  /** Best first point of contact. `null` until a real channel exists. */
+  readonly preferredChannel: LinkId | null;
+  readonly channels: readonly ProfileLink[];
 }

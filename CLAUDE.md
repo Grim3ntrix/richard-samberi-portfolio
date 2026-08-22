@@ -16,13 +16,16 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 2 — Content Architecture: **complete and verified** (lint, type check, and production
-build all pass; both routes still prerender as static). **Awaiting manual review at the
-Review Gate.**
+Phase 2 — Content Architecture: **complete, plus refinement 01** (`tasks/phase-02-refinement-01.md`),
+which closed the content-model gap the review found. Verified: lint, type check, and
+production build all pass; both routes still prerender as static; the production HTML
+contains no placeholder. **Awaiting manual review at the Review Gate.**
 
-The typed content layer exists under `src/content/` and the app renders from it. There is no
-design system, no deployment configuration, and no confirmed project content yet. Phase 3
-must not be started until the developer signs off on the Review Gate.
+The typed content layer under `src/content/` now covers identity, about, skills, projects
+with optional case studies, experience, education, engineering journey, experiments,
+certifications, learning, and contact — and the app renders from it. There is no design
+system, no deployment configuration, and no confirmed project content yet. Phase 3 must not
+be started until the developer signs off on the Review Gate.
 
 ## Local toolchain
 
