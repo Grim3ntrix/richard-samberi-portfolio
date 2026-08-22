@@ -12,10 +12,6 @@ interface SectionProps {
    */
   readonly id: SectionId;
   readonly title: string;
-  /** Small uppercase label above the title. */
-  readonly eyebrow?: string;
-  /** Opening line, set at lede size and constrained to the reading measure. */
-  readonly lede?: string;
   readonly className?: string;
   readonly children: ReactNode;
 }
@@ -28,7 +24,7 @@ interface SectionProps {
  * `aria-labelledby` to disagree — which is silent to everyone except a screen
  * reader user.
  */
-export function Section({ id, title, eyebrow, lede, className, children }: SectionProps) {
+export function Section({ id, title, className, children }: SectionProps) {
   const headingId = `${id}-heading`;
 
   return (
@@ -37,13 +33,9 @@ export function Section({ id, title, eyebrow, lede, className, children }: Secti
       aria-labelledby={headingId}
       className={cx("flex flex-col gap-rhythm", className)}
     >
-      <div className="flex flex-col gap-2">
-        {eyebrow ? <p className="text-label uppercase text-ink-subtle">{eyebrow}</p> : null}
-        <h2 id={headingId} className="text-title">
-          {title}
-        </h2>
-        {lede ? <p className="max-w-measure text-lede text-ink-muted">{lede}</p> : null}
-      </div>
+      <h2 id={headingId} className="text-title">
+        {title}
+      </h2>
       {children}
     </section>
   );

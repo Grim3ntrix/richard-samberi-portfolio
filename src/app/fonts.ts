@@ -1,42 +1,33 @@
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Source_Sans_3 } from "next/font/google";
 
 /**
- * Typefaces.
+ * Typeface.
  *
- * `next/font` downloads these at build time and serves them from our own origin,
- * so there is no request to Google at runtime, no third-party cookie, and no
- * layout shift — it also generates a metric-matched fallback for each family.
- * No npm dependency is added: `next/font` ships with Next.js.
+ * One webfont, used for everything: headings, interface, and body copy.
  *
- * All three are variable fonts, so one file per family covers every weight the
- * design uses instead of one request per weight.
+ * `next/font` downloads it at build time and serves it from our own origin, so
+ * there is no request to Google at runtime, no third-party cookie, and no layout
+ * shift — it also generates a metric-matched fallback. No npm dependency is
+ * added: `next/font` ships with Next.js.
  *
- * The exported CSS variables are consumed by `--font-sans` / `--font-serif` /
- * `--font-mono` in `globals.css`, which is the only place they are referenced.
+ * It is a variable font, so one file covers every weight the design uses instead
+ * of one request per weight.
+ *
+ * Source Sans 3 is a humanist sans designed for user interfaces and long-form
+ * reading. It carries a little more warmth than the geometric grotesques that
+ * have become the house style of developer-tool marketing sites, which is the
+ * point: the page should read as a person's site, not a product's.
+ *
+ * There is deliberately no second webfont. Monospace is now reserved for genuine
+ * code and technical identifiers, and `--font-mono` in `globals.css` maps that to
+ * the reader's own system monospace stack — correct where it is used, and zero
+ * bytes where it is not.
  */
-
-/** Interface and body copy. Chosen for its legibility at 13–16px. */
-const inter = Inter({
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-source-sans",
 });
 
-/** Display headings — the editorial voice of the page. */
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-newsreader",
-});
-
-/** Technical metadata: stacks, dates, versions. */
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-jetbrains-mono",
-});
-
-/** Every font variable, for the root element's `className`. */
-export const fontVariables = [inter.variable, newsreader.variable, jetBrainsMono.variable].join(
-  " ",
-);
+/** Font variables for the root element's `className`. */
+export const fontVariables = sourceSans.variable;

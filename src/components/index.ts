@@ -17,6 +17,6 @@
  */
 
 export { ActionLink } from "./action-link";
-export { Container, type ContainerWidth } from "./container";
+export { Container } from "./container";
 export { Section } from "./section";
 export { TagList } from "./tag-list";

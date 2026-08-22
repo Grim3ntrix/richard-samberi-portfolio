@@ -6,13 +6,16 @@
  * never validate a stale copy of the values: retune a token and this either
  * still passes or fails on the next run.
  *
- * Verifies, for both colour schemes:
+ * Verifies:
  *
  * - text tokens reach WCAG 2.2 AA (1.4.3) on both surfaces
  * - the focus ring and interactive borders reach 3:1 (1.4.11 non-text contrast)
  * - every token resolves inside the sRGB gamut, so no colour is silently
  *   clipped to something other than the value written down
- * - the dark scheme overrides every colour the light scheme defines
+ *
+ * The system is light-only by design. If a `prefers-color-scheme: dark` block is
+ * ever added, this check fails loudly rather than passing while leaving half the
+ * palette unverified.
  *
  * Run with `npm run check:contrast`.
  */
@@ -84,14 +87,7 @@ function parseTokens(block) {
 }
 
 const css = readFileSync(CSS_PATH, "utf8");
-
-const darkMediaIndex = css.indexOf("@media (prefers-color-scheme: dark)");
-if (darkMediaIndex === -1) {
-  throw new Error("globals.css: no `prefers-color-scheme: dark` block found");
-}
-
-const light = parseTokens(rootBlockAfter(css, 0));
-const dark = { ...light, ...parseTokens(rootBlockAfter(css, darkMediaIndex)) };
+const palette = parseTokens(rootBlockAfter(css, 0));
 
 /* -------------------------------------------------------------------------- */
 /* The requirements                                                           */
@@ -120,65 +116,45 @@ const CHECKS = [
   { min: 3.0, on: ["canvas", "surface"], fg: "border-control", role: "control border (1.4.11)" },
 ];
 
-/** Tokens the dark scheme must restate. `--focus` is an alias of `--accent` and
- *  follows it automatically, so it is not listed. */
-const MUST_OVERRIDE = [
-  "canvas",
-  "surface",
-  "ink",
-  "ink-muted",
-  "ink-subtle",
-  "line",
-  "line-strong",
-  "border-control",
-  "accent",
-  "accent-strong",
-  "on-accent",
-];
-
 /* -------------------------------------------------------------------------- */
 /* Run                                                                        */
 /* -------------------------------------------------------------------------- */
 
 const failures = [];
 
-const lightBlock = parseTokens(rootBlockAfter(css, 0));
-const darkBlock = parseTokens(rootBlockAfter(css, darkMediaIndex));
-for (const token of MUST_OVERRIDE) {
-  if (!(token in lightBlock)) failures.push(`light scheme does not define --${token}`);
-  if (!(token in darkBlock)) failures.push(`dark scheme does not override --${token}`);
+/* The design is light-only. A dark block would introduce a second set of values
+   that none of the checks below would ever see, so treat it as a failure rather
+   than reporting a pass over half the palette. */
+if (css.includes("prefers-color-scheme")) {
+  failures.push(
+    "globals.css defines a `prefers-color-scheme` block, but this check only " +
+      "verifies one scheme — extend it to cover both before shipping that.",
+  );
 }
 
-for (const [schemeName, scheme] of [
-  ["light", light],
-  ["dark", dark],
-]) {
-  console.log(`\n  ${schemeName}`);
-
-  for (const [name, token] of Object.entries(scheme)) {
-    if (!measure(token).inGamut) {
-      failures.push(`${schemeName}: --${name} falls outside the sRGB gamut and will be clipped`);
-    }
+for (const [name, token] of Object.entries(palette)) {
+  if (!measure(token).inGamut) {
+    failures.push(`--${name} falls outside the sRGB gamut and will be clipped`);
   }
+}
 
-  for (const { min, on, fg, role } of CHECKS) {
-    for (const bg of on) {
-      if (!scheme[fg] || !scheme[bg]) {
-        failures.push(`${schemeName}: --${fg} on --${bg} — token missing`);
-        continue;
-      }
-      const ratio = contrastRatio(scheme[fg], scheme[bg]);
-      const ok = ratio >= min;
-      if (!ok) {
-        failures.push(
-          `${schemeName}: --${fg} on --${bg} is ${ratio.toFixed(2)}:1, needs ${min.toFixed(1)}:1 (${role})`,
-        );
-      }
-      console.log(
-        `    ${ok ? "pass" : "FAIL"}  ${ratio.toFixed(2).padStart(6)}:1  min ${min.toFixed(1)}  ` +
-          `${role} — ${fg} on ${bg}`,
+for (const { min, on, fg, role } of CHECKS) {
+  for (const bg of on) {
+    if (!palette[fg] || !palette[bg]) {
+      failures.push(`--${fg} on --${bg} — token missing`);
+      continue;
+    }
+    const ratio = contrastRatio(palette[fg], palette[bg]);
+    const ok = ratio >= min;
+    if (!ok) {
+      failures.push(
+        `--${fg} on --${bg} is ${ratio.toFixed(2)}:1, needs ${min.toFixed(1)}:1 (${role})`,
       );
     }
+    console.log(
+      `  ${ok ? "pass" : "FAIL"}  ${ratio.toFixed(2).padStart(6)}:1  min ${min.toFixed(1)}  ` +
+        `${role} — ${fg} on ${bg}`,
+    );
   }
 }
 
@@ -188,5 +164,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-const tokenCount = Object.keys(light).length;
-console.log(`\n  ${tokenCount} tokens per scheme, all contrast requirements met.\n`);
+console.log(`\n  ${Object.keys(palette).length} colour tokens, all contrast requirements met.\n`);

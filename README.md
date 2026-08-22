@@ -2,7 +2,7 @@
 
 Source code for my personal developer portfolio.
 
-**Status: Phase 3 — Design System** (complete, awaiting review)
+**Status: Phase 3 — Design System** (complete, refinement 01 applied, reviewed and approved)
 
 ## Overview
 
@@ -15,9 +15,16 @@ This repository contains my personal developer portfolio. The site is intended t
 - AI engineering experimentation
 
 The typed content layer and the design system now exist, and the application renders through
-both. Page composition, confirmed project content, and deployment arrive in later phases.
-Personal links are placeholders today and are excluded from production builds until real
-values land.
+both. What renders today is a proof of that foundation rather than the finished page:
+composition — navigation, a hero with real hierarchy, project presentation, a footer —
+arrives in Phase 4.
+
+Much of the content model is still empty by design. Experience, education, engineering
+journey, experiments, and certifications hold no entries, and every candidate project is
+still a draft, so those sections do not render at all. That is the content layer declining to
+publish claims it cannot evidence — the rules below are enforced by the type system, not by
+convention — so filling them in is what brings those sections to life. Personal links are
+placeholders today and are excluded from production builds until real values land.
 
 ## Stack
 
@@ -62,19 +69,24 @@ Three rules are enforced by the types and selectors rather than by convention:
 The visual foundation lives in one file, `src/app/globals.css`, as Tailwind CSS 4 theme
 tokens — no `tailwind.config.js`, no CSS-in-JS, no component library.
 
-- **Typography.** Three self-hosted typefaces with distinct jobs: Newsreader (serif) for
-  headings, Inter for interface and body copy, JetBrains Mono for technical metadata —
-  dates, stacks, statuses — so a reader can tell facts about a project from prose about it.
-  Sizes are named for their role (`text-title`, `text-meta`) rather than their size, and the
-  display sizes are fluid `clamp(rem + vw)` so raising the browser font size still scales them.
-- **Colour.** OKLCH tokens, one accent, three text levels. Tailwind's default palette is
-  removed, so `text-gray-600` produces no style and colour can only come from a semantic
-  token. `npm run check:contrast` reads the palette out of the stylesheet and asserts WCAG
-  2.2 AA text contrast, 3:1 non-text contrast, and sRGB-gamut safety for both schemes.
-- **Light and dark.** The same tokens with different values, swapped on
-  `prefers-color-scheme`. No component carries a `dark:` variant, so the two schemes cannot
-  drift apart, and there is no toggle: no client JavaScript, no persisted state, no
-  hydration mismatch.
+- **Typography.** One self-hosted typeface, Source Sans 3, for headings and body alike.
+  Hierarchy comes from size, weight, and spacing rather than from a change of voice, because
+  a display serif is the fastest way to make a page look like an editorial template rather
+  than an engineer's own site. Sizes are named for their role (`text-title`, `text-meta`)
+  rather than their size, and the display sizes are fluid `clamp(rem + vw)` so raising the
+  browser font size still scales them. Monospace is reserved for genuine code and technical
+  identifiers and maps to the reader's system stack, so it costs no download.
+- **Colour.** OKLCH tokens, one deliberately quiet accent, three text levels. Tailwind's
+  default palette is removed, so `text-gray-600` produces no style and colour can only come
+  from a semantic token. `npm run check:contrast` reads the palette out of the stylesheet and
+  asserts WCAG 2.2 AA text contrast, 3:1 non-text contrast, and sRGB-gamut safety.
+- **Light-first, and light only.** A dark scheme is not a portfolio requirement, and the one
+  this system first shipped read as a developer-tool product rather than a personal site.
+  Committing to a single well-tuned scheme also halves the surface later phases keep in step.
+- **Restraint over decoration.** Small radii, faint fills instead of borders where a boundary
+  is not doing work, and no uppercase wide-tracked labels. Whitespace and typographic
+  hierarchy carry the structure, which leaves project screenshots as the most visually
+  prominent thing on the page.
 - **Motion.** Two durations and one easing curve, used only to confirm an interaction.
   Nothing animates on load or on scroll, and `prefers-reduced-motion` is honoured globally.
 - **Components.** Four primitives — `Container`, `Section`, `ActionLink`, `TagList` — each
@@ -112,7 +124,7 @@ scripts/
 src/
   app/
     globals.css        design system: palette, theme tokens, base, utilities
-    fonts.ts           self-hosted typefaces exposed as CSS variables
+    fonts.ts           self-hosted typeface exposed as a CSS variable
     layout.tsx         root layout; skip link, main landmark, font variables
     page.tsx           home route; renders the content layer
   components/
@@ -142,6 +154,7 @@ tasks/
   phase-00.md          phase specifications
   ...
   phase-09.md
+  phase-0N-refinement-01.md  follow-up specs where a phase needed a second pass
 AGENTS.md              Next.js framework agent rules (generated by next dev)
 CLAUDE.md              repository instructions for Claude Code
 .env.development       development-only flags (no secrets); loaded by next dev
@@ -161,8 +174,8 @@ LICENSE
 Phase 0 — Repository foundation    done
 Phase 1 — Application scaffold     done
 Phase 2 — Content architecture     done (refinement 01 applied)
-Phase 3 — Design system            ← current
-Phase 4 — Core portfolio
+Phase 3 — Design system            done (refinement 01 applied)
+Phase 4 — Core portfolio           ← next
 Phase 5 — Project case studies
 Phase 6 — AI experiment
 Phase 7 — UX / recruiter review

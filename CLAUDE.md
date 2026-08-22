@@ -16,17 +16,25 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 3 — Design System: **complete. Awaiting manual review at the Review Gate.**
-Phase 4 must not be started until the developer signs off.
+Phase 3 — Design System: **complete, refinement 01 applied, reviewed and approved.** Phase 4
+has not been started.
 
 The visual foundation lives in `src/app/globals.css` as Tailwind 4 theme tokens — palette,
-type scale, widths, spacing rhythms, radii, easing — plus `src/app/fonts.ts` (three
-self-hosted typefaces), four layout primitives in `src/components/`, `src/lib/cx.ts`, and
+type scale, widths, spacing rhythms, radii, easing — plus `src/app/fonts.ts` (one
+self-hosted typeface), four layout primitives in `src/components/`, `src/lib/cx.ts`, and
 `scripts/check-contrast.mjs`. `src/app/page.tsx` and `layout.tsx` render through the system.
 
-Verified: lint, type check, and contrast check all pass; the production build succeeds with
-both routes prerendered static; the generated CSS contains none of Tailwind's default palette
-variables; fonts are self-hosted with no requests to Google.
+Refinement 01 was a **visual-direction** change, not an engineering one: the first cut was
+technically sound but read as a developer-tool or design-system landing page rather than a
+personal portfolio. What changed — the serif display face and the third typeface are gone
+(one family, Source Sans 3, sets everything), monospace no longer marks dates or labels and
+now loads no webfont at all, the accent dropped from chroma 0.15 to 0.075, the dark scheme
+was removed in favour of a committed light-first design, and decorative borders gave way to
+faint fills. What stayed: every accessibility, token, and verification mechanism.
+
+**Do not reintroduce the developer-tool aesthetic in later phases:** no serif display type,
+no monospace for dates or section labels, no uppercase wide-tracked eyebrow labels, no dark
+scheme without an explicit decision, and no accent more saturated than the current one.
 
 Phase 3 also fixed a defect inherited from Phase 2 — see "`NODE_ENV` is not a reliable
 production signal" in `.claude/project-context.md`. Placeholder contact links were reaching
