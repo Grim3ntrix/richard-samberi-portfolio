@@ -68,17 +68,66 @@ system phase, not the scaffold.
 
 Free static / edge hosting, likely Cloudflare Pages. To be validated in the deployment phase.
 
+## Content architecture — confirmed in Phase 2
+
+Content is plain typed TypeScript under `src/content/`. No MDX, CMS, database, or content
+dependency was added.
+
+- `types.ts` — the content model
+- `site.ts`, `profile.ts`, `skills.ts`, `projects.ts`, `experience.ts`,
+  `certifications.ts`, `learning.ts` — the data
+- `index.ts` — the only entry point the app imports from (`@/content`), plus selectors
+
+Sections modelled: about, tech stack, experience, projects, certifications, currently
+learning, contact.
+
+Three content rules are enforced by the types and selectors rather than by convention:
+
+- Contact links carry a `placeholder: true` flag. Placeholders use the reserved `.invalid`
+  TLD (RFC 2606) so they can never resolve, they render in development so the section can
+  be designed, and `getVisibleLinks()` strips them from production builds. Verified: the
+  production server emits no `example.invalid`, no `PLACEHOLDER`, and no contact section at
+  all. `site.url` stays `null`, so no canonical URL is emitted.
+- `Project` is a `draft | published` union. Draft entries carry no summary, stack, or
+  outcomes, and `getPublishedProjects()` excludes them. Promoting a project to
+  `published` requires summary, role, and stack, so a partially evidenced case study
+  fails type checking instead of shipping.
+- `experience.ts` and `certifications.ts` are empty, not placeholder-filled. A fake email
+  is a harmless stand-in that never ships; a fake employer, date range, or certification is
+  a false employment or credential claim on a document used for job applications. These
+  two need real values or nothing.
+
+Presentation renders each section only when it has real content, so nothing appears as an
+empty heading or a "coming soon" placeholder.
+
 ## Missing information
 
 Required before the corresponding content can be written. Do not invent values — ask.
+
+Placeholder-filled for now (developer's explicit choice; swap in real values before
+deployment, and delete the `placeholder` flag in `profile.ts`):
 
 - [ ] Professional email address
 - [ ] LinkedIn URL
 - [ ] Public GitHub profile URL to display (the git remote uses the account `Grim3ntrix` —
       confirm whether that is the profile to showcase)
 - [ ] Resume / CV (hosted URL or file)
-- [ ] Preferred portfolio domain
-- [ ] Profile photo, if one should be shown
-- [ ] Current role and employer, if they should be shown
+
+Still empty, because a placeholder would be a false claim rather than a stand-in:
+
+- [ ] Certifications actually held — name, issuer, and a real verification URL
+- [ ] Work experience — employer, job title, and real date ranges
 - [ ] Per-project case-study details: role, scope, timeline, stack, verifiable outcomes,
       repository or demo links
+
+Still empty, pending a decision:
+
+- [ ] Preferred portfolio domain (`site.url` stays `null`; a placeholder canonical URL
+      would tell search engines to index a host that does not exist)
+- [ ] Profile photo, if one should be shown
+- [ ] Location, if it should be shown
+
+All four candidate projects are `draft` entries in `src/content/projects.ts`, each listing
+its own outstanding fields in `missing`. Nothing about them is rendered until the developer
+supplies that content. `POS-related work` and
+`Memorial Management / inventory-related work` also need confirmed real names.

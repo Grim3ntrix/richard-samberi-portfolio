@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 
+import { getSiteUrl, site } from "@/content";
+
 import "./globals.css";
 
+/**
+ * Metadata is derived from the content layer. `metadataBase` stays undefined while no
+ * portfolio domain is chosen, so no canonical URL points at a host that does not exist.
+ */
 export const metadata: Metadata = {
-  title: "Richard Samberi — Developer Portfolio",
-  description:
-    "Personal portfolio of Richard Samberi, Associate Software Engineer and Web Developer.",
+  metadataBase: getSiteUrl(),
+  title: site.title,
+  description: site.description,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang={site.locale}>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

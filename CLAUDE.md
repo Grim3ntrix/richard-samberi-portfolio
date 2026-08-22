@@ -16,12 +16,33 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 1 — Application Scaffold: **complete and verified** (lint, type check, and production
-build all pass; both routes prerender as static).
+Phase 2 — Content Architecture: **complete and verified** (lint, type check, and production
+build all pass; both routes still prerender as static). **Awaiting manual review at the
+Review Gate.**
 
-The application shell exists. There is no portfolio content, design system, or deployment
-configuration yet. Phase 2 — Content Architecture is next, and must not be started
-automatically.
+The typed content layer exists under `src/content/` and the app renders from it. There is no
+design system, no deployment configuration, and no confirmed project content yet. Phase 3
+must not be started until the developer signs off on the Review Gate.
+
+## Local toolchain
+
+Node.js comes from **Laragon's bundled copy**, which is not on the system PATH — only inside
+Laragon's own terminal. That is why `npm` is "not recognized" in a plain PowerShell window.
+
+Use Laragon's Terminal, or prepend the path in any other shell:
+
+```powershell
+$env:PATH = "C:\laragon\bin\nodejs\node-v22.13.0-win-x64;" + $env:PATH
+npm run dev
+```
+
+Node v22.13.0, npm 10.9.2. (`C:\laragon\bin\nodejs\node-v18` also exists — do not use it.)
+Running natively on Windows is the supported workflow: `next dev` is ready in ~2s and hot
+reload works.
+
+WSL Ubuntu also has Node v22.13.1 via nvm, but do not use it for this project. `node_modules/`
+holds win32 binaries, and file watching does not cross `/mnt/d`, so hot reload silently never
+fires — verified, not assumed.
 
 ## Primary goal
 
