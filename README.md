@@ -2,7 +2,7 @@
 
 Source code for my personal developer portfolio.
 
-**Status: Phase 2 — Content Architecture** (complete, including refinement 01)
+**Status: Phase 3 — Design System** (complete, awaiting review)
 
 ## Overview
 
@@ -14,9 +14,10 @@ This repository contains my personal developer portfolio. The site is intended t
 - skills
 - AI engineering experimentation
 
-The typed content layer now exists and the application renders from it. The design system,
-confirmed project content, and deployment arrive in later phases. Personal links are
-placeholders today and are excluded from production builds until real values land.
+The typed content layer and the design system now exist, and the application renders through
+both. Page composition, confirmed project content, and deployment arrive in later phases.
+Personal links are placeholders today and are excluded from production builds until real
+values land.
 
 ## Stack
 
@@ -48,12 +49,41 @@ Three rules are enforced by the types and selectors rather than by convention:
 - **Nothing unverified renders.** A project is a `draft | published` union, and promoting
   one requires a summary, role, and stack — so a partially evidenced case study fails type
   checking instead of shipping.
-- **Placeholder links never ship.** Placeholders use the reserved `.invalid` TLD (RFC 2606),
-  render in development so the section can be designed, and are stripped from production
-  builds.
+- **Placeholder links never ship.** Placeholders use the reserved `.invalid` TLD (RFC 2606)
+  and render only when `NEXT_PUBLIC_SHOW_PLACEHOLDERS` is explicitly set, which
+  `.env.development` does for `next dev`. The flag is opt-in so that an unset or misread
+  environment hides a real section rather than publishing a fake email address.
 - **No dead links or empty sections.** One selector answers "does this section have
   content?", and the page, the hero actions, and any future navigation all read it — so a
   link can never point at a section that was not rendered.
+
+## Design system
+
+The visual foundation lives in one file, `src/app/globals.css`, as Tailwind CSS 4 theme
+tokens — no `tailwind.config.js`, no CSS-in-JS, no component library.
+
+- **Typography.** Three self-hosted typefaces with distinct jobs: Newsreader (serif) for
+  headings, Inter for interface and body copy, JetBrains Mono for technical metadata —
+  dates, stacks, statuses — so a reader can tell facts about a project from prose about it.
+  Sizes are named for their role (`text-title`, `text-meta`) rather than their size, and the
+  display sizes are fluid `clamp(rem + vw)` so raising the browser font size still scales them.
+- **Colour.** OKLCH tokens, one accent, three text levels. Tailwind's default palette is
+  removed, so `text-gray-600` produces no style and colour can only come from a semantic
+  token. `npm run check:contrast` reads the palette out of the stylesheet and asserts WCAG
+  2.2 AA text contrast, 3:1 non-text contrast, and sRGB-gamut safety for both schemes.
+- **Light and dark.** The same tokens with different values, swapped on
+  `prefers-color-scheme`. No component carries a `dark:` variant, so the two schemes cannot
+  drift apart, and there is no toggle: no client JavaScript, no persisted state, no
+  hydration mismatch.
+- **Motion.** Two durations and one easing curve, used only to confirm an interaction.
+  Nothing animates on load or on scroll, and `prefers-reduced-motion` is honoured globally.
+- **Components.** Four primitives — `Container`, `Section`, `ActionLink`, `TagList` — each
+  earning its place by removing repetition that already exists. Everything else is utility
+  classes on semantic markup.
+
+Accessibility is built into the foundation rather than retrofitted: a skip link, a `<main>`
+landmark, one `:focus-visible` treatment for the whole application, `44px` minimum action
+targets, and accessible names on tag lists.
 
 ## Requirements
 
@@ -63,12 +93,13 @@ Three rules are enforced by the types and selectors rather than by convention:
 ## Development
 
 ```bash
-npm install      # install dependencies
-npm run dev      # start the development server on http://localhost:3000
-npm run lint     # run ESLint
-npm run typecheck  # generate route types, then check types with tsc
-npm run build    # production build
-npm start        # serve the production build
+npm install            # install dependencies
+npm run dev            # start the development server on http://localhost:3000
+npm run lint           # run ESLint
+npm run typecheck      # generate route types, then check types with tsc
+npm run check:contrast # verify design-system colour contrast against WCAG 2.2 AA
+npm run build          # production build
+npm start              # serve the production build
 ```
 
 ## Project structure
@@ -76,11 +107,22 @@ npm start        # serve the production build
 ```text
 .claude/
   project-context.md   durable project context for Claude Code
+scripts/
+  check-contrast.mjs   WCAG contrast check, reads the palette from globals.css
 src/
   app/
-    globals.css        Tailwind CSS entry point
-    layout.tsx         root layout; metadata derived from the content layer
+    globals.css        design system: palette, theme tokens, base, utilities
+    fonts.ts           self-hosted typefaces exposed as CSS variables
+    layout.tsx         root layout; skip link, main landmark, font variables
     page.tsx           home route; renders the content layer
+  components/
+    index.ts           barrel for the layout primitives
+    container.tsx      page width and gutters
+    section.tsx        titled section with a typed anchor id
+    action-link.tsx    primary / secondary call-to-action link
+    tag-list.tsx       technology tags
+  lib/
+    cx.ts              conditional class-name joiner
   content/
     types.ts           the content model
     index.ts           public API (@/content) and selectors
@@ -102,6 +144,7 @@ tasks/
   phase-09.md
 AGENTS.md              Next.js framework agent rules (generated by next dev)
 CLAUDE.md              repository instructions for Claude Code
+.env.development       development-only flags (no secrets); loaded by next dev
 eslint.config.mjs
 next.config.ts
 postcss.config.mjs
@@ -117,8 +160,8 @@ LICENSE
 ```text
 Phase 0 — Repository foundation    done
 Phase 1 — Application scaffold     done
-Phase 2 — Content architecture     ← current (refinement 01 applied)
-Phase 3 — Design system
+Phase 2 — Content architecture     done (refinement 01 applied)
+Phase 3 — Design system            ← current
 Phase 4 — Core portfolio
 Phase 5 — Project case studies
 Phase 6 — AI experiment

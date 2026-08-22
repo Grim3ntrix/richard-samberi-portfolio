@@ -1,1 +1,407 @@
 @import "tailwindcss";
+
+/* ==========================================================================
+   Design system
+   --------------------------------------------------------------------------
+   One file, four parts:
+
+     1. Palette      raw OKLCH values, and their light/dark swap
+     2. Theme        the design tokens Tailwind turns into utilities
+     3. Base         element defaults: typography, focus, motion
+     4. Utilities    the few multi-property conventions worth naming
+
+   Conventions this system enforces rather than merely documents:
+
+   - Tailwind's default colour palette is removed. `text-gray-600` produces no
+     style, so colour can only come from a semantic token below. There is no
+     way to reach for an off-system grey by accident.
+   - Colours are OKLCH so lightness is perceptually even across hues, and every
+     text/background pair is contrast-checked by `npm run check:contrast`,
+     which reads its values straight out of this file.
+   - Light and dark are the same tokens with different values. No component
+     carries a `dark:` variant, so there is exactly one visual definition per
+     element and the two schemes cannot drift apart.
+   - Type sizes are named for their role (`text-title`, `text-meta`), not their
+     size. Changing the scale is a change here, not a sweep through the app.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Palette
+
+   Near-neutral greys carrying a trace of blue (chroma 0.003–0.015) so large
+   surfaces read as considered rather than flat grey, plus one accent. Hue is
+   held at 264 for every neutral so nothing shifts temperature between shades.
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* Surfaces */
+  --canvas: oklch(0.99 0.003 264);
+  --surface: oklch(0.968 0.005 264);
+
+  /* Text — three levels, no more. Each is >= 4.5:1 on both surfaces. */
+  --ink: oklch(0.205 0.015 264);
+  --ink-muted: oklch(0.442 0.014 264);
+  --ink-subtle: oklch(0.525 0.012 264);
+
+  /* Borders. `line` and `line-strong` are structural hairlines: decorative, so
+     no contrast minimum applies. `border-control` bounds interactive elements
+     and therefore has to clear 3:1 (WCAG 1.4.11). They are separate tokens so
+     that requirement cannot be lost by reusing the wrong one. */
+  --line: oklch(0.905 0.007 264);
+  --line-strong: oklch(0.8 0.01 264);
+  --border-control: oklch(0.64 0.012 264);
+
+  /* Accent — links, primary action, focus ring. Deliberately one colour. */
+  --accent: oklch(0.48 0.15 258);
+  --accent-strong: oklch(0.395 0.145 258);
+  --on-accent: oklch(0.995 0.002 264);
+
+  /* Focus is its own token: it must stay legible even if the accent is
+     retuned for brand reasons. */
+  --focus: var(--accent);
+
+  /* Motion. Short and few: a hover feedback tier and a state-change tier.
+     Anything longer than 220ms on a text-first page reads as sluggish. */
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+
+  /* Distance an anchored section keeps from the top of the viewport. A sticky
+     header would raise this in one place rather than per section. */
+  --scroll-offset: 2rem;
+}
+
+/*
+ * Dark scheme.
+ *
+ * Included because the audience for a developer portfolio browses with a dark
+ * system preference more often than not, and honouring that preference costs
+ * one block of token values — no toggle, no client JavaScript, no persisted
+ * state, and no hydration mismatch. There is deliberately no theme switcher:
+ * the operating system already holds the user's answer.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: oklch(0.175 0.008 264);
+    --surface: oklch(0.215 0.01 264);
+
+    --ink: oklch(0.955 0.004 264);
+    --ink-muted: oklch(0.76 0.01 264);
+    --ink-subtle: oklch(0.65 0.011 264);
+
+    --line: oklch(0.3 0.012 264);
+    --line-strong: oklch(0.4 0.014 264);
+    --border-control: oklch(0.58 0.014 264);
+
+    /* Saturated mid-blues vibrate against a dark canvas, so the accent is
+       lifted in lightness and dropped in chroma rather than reused. */
+    --accent: oklch(0.79 0.11 250);
+    --accent-strong: oklch(0.87 0.06 250);
+    --on-accent: oklch(0.175 0.02 264);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Theme
+
+   `@theme inline` keeps the `var()` reference in the generated utility instead
+   of copying the value, which is what lets one set of utilities serve both
+   colour schemes.
+   -------------------------------------------------------------------------- */
+
+/* Remove Tailwind's default palette so only the tokens below can be used. */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control: var(--border-control);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+  --color-focus: var(--focus);
+}
+
+@theme {
+  /* ---- Type families ---------------------------------------------------
+     Three roles, self-hosted by `next/font` at build time (see fonts.ts):
+
+       sans   Inter          interface and body copy — excellent at 13–16px
+       serif  Newsreader     display headings — the editorial voice
+       mono   JetBrains Mono technical metadata
+
+     The serif is what keeps the page from reading like a generated template.
+     The mono is doing semantic work rather than decoration: it marks technical
+     metadata — technology names, dates, periods, statuses — so a reader can
+     tell facts about a project from prose about it at a glance. */
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- Type scale ------------------------------------------------------
+     Named by role. Only display sizes are fluid, and each clamp is written in
+     `rem + vw` so the text still scales when the browser font size is raised —
+     a pure-vw clamp ignores that preference. */
+
+  /* Uppercase eyebrow / label. */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.09em;
+  --text-label--font-weight: 600;
+
+  /* Dates, stacks, captions — anything the eye should skip on first pass. */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.55;
+
+  /* Secondary prose and list items. */
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.65;
+
+  /* Default body copy. 1.7 leading because the measure is wide-ish. */
+  --text-body: 1rem;
+  --text-body--line-height: 1.7;
+
+  /* Opening paragraph of a page or section. */
+  --text-lede: clamp(1.0625rem, 0.99rem + 0.35vw, 1.25rem);
+  --text-lede--line-height: 1.6;
+  --text-lede--letter-spacing: -0.005em;
+
+  /* h4 — the smallest heading; stays sans so it reads as a label, not a title. */
+  --text-subheading: 1rem;
+  --text-subheading--line-height: 1.45;
+  --text-subheading--font-weight: 600;
+
+  /* h3 */
+  --text-heading: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.011em;
+  --text-heading--font-weight: 500;
+
+  /* h2 — section titles. */
+  --text-title: clamp(1.5rem, 1.31rem + 0.85vw, 1.9375rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 500;
+
+  /* h1 — one per page. */
+  --text-display: clamp(2.25rem, 1.7rem + 2.4vw, 3.5rem);
+  --text-display--line-height: 1.03;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 500;
+
+  /* ---- Measure and layout width ---------------------------------------
+     `measure` is a reading width (~70 characters at body size); prose that
+     exceeds it costs the reader line-tracking accuracy. `content` is the main
+     column, `wide` the outer shell for anything multi-column later. */
+  --container-measure: 42rem;
+  --container-content: 60rem;
+  --container-wide: 76rem;
+
+  /* ---- Spacing --------------------------------------------------------
+     Tailwind's 0.25rem step covers component spacing already. These are the
+     page-level rhythms that should move together across breakpoints, so they
+     are tokens rather than a pile of responsive variants. */
+  --spacing-gutter: clamp(1.25rem, 1rem + 2vw, 2.5rem);
+  --spacing-section: clamp(3rem, 2.25rem + 3.75vw, 5rem);
+  --spacing-rhythm: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+
+  /* ---- Radius ---------------------------------------------------------
+     Small on purpose. Heavily rounded cards are the visual signature of a
+     template; a 4–8px radius reads as a considered edge instead. One token per
+     purpose so a shape change stays consistent. */
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.5rem;
+
+  /* ---- Easing ---------------------------------------------------------
+     A single decelerating curve. Motion here only ever confirms an
+     interaction; nothing animates on load or on scroll. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* --------------------------------------------------------------------------
+   3. Base
+   -------------------------------------------------------------------------- */
+
+@layer base {
+  /*
+   * Tailwind 4 defaults `border-color` to `currentColor`, which turns a
+   * forgotten colour into a border that matches the text. Structural hairlines
+   * are the overwhelmingly common case, so that is the default here.
+   */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  :root {
+    /* Tells the browser both schemes are supported, so form controls,
+       scrollbars and the canvas behind the page follow the user's preference
+       instead of staying light. */
+    color-scheme: light dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /*
+   * Headings are the editorial voice: serif, balanced across lines, and
+   * tightened optically. Set on the elements themselves so semantic markup is
+   * styled correctly before any class is applied.
+   */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  /* Avoids the short, orphaned last line that makes a paragraph look broken. */
+  p,
+  li,
+  figcaption,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* Numbers in dates and metadata should not shift width between values. */
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-accent) 22%, transparent);
+    color: var(--color-ink);
+  }
+
+  /*
+   * One focus treatment for the whole application. `:focus-visible` keeps it
+   * off mouse clicks, and the 2px offset places the ring on the canvas — which
+   * is why it stays visible even on an accent-filled button. Outlines follow
+   * the element's own border radius, so no per-component work is needed.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Anchored sections stop clear of the viewport edge. */
+  [id] {
+    scroll-margin-block-start: var(--scroll-offset);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /*
+   * Reduced motion is honoured globally rather than per component, so a future
+   * animation cannot forget it. Durations collapse instead of being removed so
+   * `transitionend` listeners still fire.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Utilities
+
+   Only conventions that are genuinely multi-property and genuinely reused.
+   Anything expressible as two or three utility classes stays inline.
+   -------------------------------------------------------------------------- */
+
+/*
+ * Inline text link. The underline is present but recessed and thickens on
+ * hover, which keeps links identifiable without colour alone (WCAG 1.4.1).
+ */
+@utility link {
+  color: var(--color-accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    text-decoration-color var(--motion-fast) var(--ease-standard);
+
+  &:hover {
+    color: var(--color-accent-strong);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* A raised block: hairline border, faint fill, small radius. */
+@utility panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+/*
+ * Skip link. Off-screen until focused rather than `display: none`, so it stays
+ * in the tab order — the first thing a keyboard user reaches on every route.
+ */
+@utility skip-link {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: var(--spacing-gutter);
+  z-index: 50;
+  padding: 0.625rem 1rem;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-control);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-end-start-radius: var(--radius-control);
+  border-end-end-radius: var(--radius-control);
+  font-size: var(--text-small);
+  transform: translateY(-110%);
+  transition: transform var(--motion-base) var(--ease-standard);
+
+  &:focus-visible {
+    transform: translateY(0);
+  }
+}

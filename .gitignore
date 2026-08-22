@@ -18,10 +18,12 @@ next-env.d.ts
 coverage/
 
 # Environment and secrets — never commit real values.
-# Ignore every .env variant, then allow a committed template.
+# Ignore every .env variant, then allow a committed template and the development
+# defaults, which hold no secrets and have to travel with the repository.
 .env
 .env.*
 !.env.example
+!.env.development
 
 # Keys and certificates
 *.pem

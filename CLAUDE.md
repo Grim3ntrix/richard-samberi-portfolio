@@ -16,16 +16,25 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 2 — Content Architecture: **complete, plus refinement 01** (`tasks/phase-02-refinement-01.md`),
-which closed the content-model gap the review found. Verified: lint, type check, and
-production build all pass; both routes still prerender as static; the production HTML
-contains no placeholder. **Awaiting manual review at the Review Gate.**
+Phase 3 — Design System: **complete. Awaiting manual review at the Review Gate.**
+Phase 4 must not be started until the developer signs off.
 
-The typed content layer under `src/content/` now covers identity, about, skills, projects
-with optional case studies, experience, education, engineering journey, experiments,
-certifications, learning, and contact — and the app renders from it. There is no design
-system, no deployment configuration, and no confirmed project content yet. Phase 3 must not
-be started until the developer signs off on the Review Gate.
+The visual foundation lives in `src/app/globals.css` as Tailwind 4 theme tokens — palette,
+type scale, widths, spacing rhythms, radii, easing — plus `src/app/fonts.ts` (three
+self-hosted typefaces), four layout primitives in `src/components/`, `src/lib/cx.ts`, and
+`scripts/check-contrast.mjs`. `src/app/page.tsx` and `layout.tsx` render through the system.
+
+Verified: lint, type check, and contrast check all pass; the production build succeeds with
+both routes prerendered static; the generated CSS contains none of Tailwind's default palette
+variables; fonts are self-hosted with no requests to Google.
+
+Phase 3 also fixed a defect inherited from Phase 2 — see "`NODE_ENV` is not a reliable
+production signal" in `.claude/project-context.md`. Placeholder contact links were reaching
+the production HTML. The guard in `src/content/index.ts` is now an explicit opt-in
+(`NEXT_PUBLIC_SHOW_PLACEHOLDERS`, set by `.env.development`), verified in both directions.
+
+There is no page composition beyond a proof-of-system render, no navigation, no confirmed
+project content, and no deployment configuration yet.
 
 ## Local toolchain
 

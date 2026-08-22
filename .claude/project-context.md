@@ -122,6 +122,82 @@ Deliberately not built: a per-project case-study route. No project is published,
 route would generate no pages. It belongs to the design phase, and `findPublishedProject()`
 and `hasCaseStudy()` are already there for it.
 
+## Design system — confirmed in Phase 3
+
+Everything visual is Tailwind CSS 4 theme tokens in one file, `src/app/globals.css`. No
+`tailwind.config.js`, no CSS-in-JS, no component library, no new npm dependency.
+
+- **Tailwind's default colour palette is removed** (`--color-*: initial`). `text-gray-600`
+  therefore produces no style at all, so colour can only come from a semantic token. This is
+  the mechanism that keeps off-system greys out of the codebase — not a lint rule or a code
+  review habit.
+- **Colours are OKLCH**, so lightness is perceptually even across hues and a token can be
+  retuned without the rest of the scale shifting. Near-neutral greys carry a trace of blue
+  (chroma 0.003–0.015, hue held at 264 for every neutral) so large surfaces read as
+  considered rather than flat grey. One accent, three text levels, no more.
+- **`scripts/check-contrast.mjs` reads the palette straight out of the stylesheet** and
+  asserts WCAG 2.2 AA text contrast (4.5:1), 1.4.11 non-text contrast (3:1) for the focus
+  ring and control borders, sRGB-gamut safety, and that the dark scheme overrides every
+  colour the light scheme defines. Reading the CSS rather than duplicating the values means
+  the check cannot validate a stale copy. Run by `npm run check:contrast`.
+- **`--line`/`--line-strong` and `--border-control` are separate tokens** because decorative
+  hairlines have no contrast minimum while a border that is the only thing delimiting an
+  interactive control must clear 3:1. Splitting them means that requirement cannot be lost
+  by reusing the wrong colour.
+- **Light and dark are the same tokens with different values**, swapped on
+  `prefers-color-scheme`. Included because the audience for a developer portfolio browses
+  with a dark system preference more often than not, and honouring it costs one block of
+  token values. No component carries a `dark:` variant, so there is exactly one visual
+  definition per element and the schemes cannot drift. There is deliberately **no theme
+  toggle**: no client JavaScript, no persisted state, no hydration mismatch — the operating
+  system already holds the user's answer.
+- **Three typefaces, self-hosted at build time by `next/font/google`** (`src/app/fonts.ts`):
+  Newsreader (serif) for headings, Inter for interface and body copy, JetBrains Mono for
+  technical metadata. Verified over HTTP: three `woff2` files served from `/_next/static/`
+  and zero requests to `fonts.googleapis.com` or `fonts.gstatic.com`. The mono face is doing
+  semantic work rather than decoration — it marks dates, stacks, and statuses so a reader
+  can distinguish facts about a project from prose about it.
+- **Type sizes are named for their role**, not their size (`text-title`, `text-meta`,
+  `text-lede`), so changing the scale is a change in one file rather than a sweep through
+  the app. Display sizes are fluid `clamp(rem + vw)`; a pure-`vw` clamp would ignore the
+  reader's browser font-size preference.
+- **Radii are deliberately small** (4–8px). Heavily rounded cards are the visual signature
+  of a template.
+- **Motion is two durations and one easing curve**, used only to confirm an interaction.
+  Nothing animates on load or on scroll. `prefers-reduced-motion` is honoured globally in
+  the base layer rather than per component, so a future animation cannot forget it.
+- **Four components exist**: `Container`, `Section`, `ActionLink`, `TagList` — each removing
+  repetition that already existed in `page.tsx`. `Section` takes a typed `SectionId` from the
+  content layer, so an anchor cannot drift from the selector that decides whether the
+  section renders. Anything expressible as two or three utility classes stays inline.
+- **Accessibility is in the foundation**: a skip link that stays in the tab order, a `<main>`
+  landmark, one `:focus-visible` outline for the whole application with a 2px offset so it
+  stays visible on an accent-filled button, 44px minimum action targets (WCAG 2.5.5), and
+  accessible names on tag lists.
+
+Deliberately not built: a `/styleguide` route. It would be a page to maintain that no
+recruiter reads, and the tokens are already documented where they are defined.
+
+### `NODE_ENV` is not a reliable production signal
+
+Found while verifying Phase 3 over HTTP, and fixed in Phase 3: the production build was
+shipping placeholder contact links — 8 occurrences of `example.invalid` plus a rendered
+`#contact` section — contradicting the Phase 2 guarantee.
+
+Established by experiment, not inference. On Next.js 16.3.2 with Turbopack, a probe route
+logging `process.env.NODE_ENV` printed `production` in the build log, while the static HTML
+that same build wrote to disk said `development`. So `process.env.NODE_ENV !== "production"`
+evaluated true during prerender and the placeholder filter never engaged.
+
+`src/content/index.ts` now gates on `process.env.NEXT_PUBLIC_SHOW_PLACEHOLDERS === "true"`,
+which `.env.development` sets and which `next dev` alone loads. The flag is opt-in on
+purpose: the failure mode of a missing or misread environment is a hidden real section, not
+a published fake email address. Verified in both directions — production HTML contains zero
+placeholders and no contact section; the dev server still renders the section with its
+development-only notice.
+
+**Do not reintroduce a `NODE_ENV` test anywhere content visibility depends on it.**
+
 ## Missing information
 
 Required before the corresponding content can be written. Do not invent values — ask.
@@ -159,6 +235,21 @@ Still empty, pending a decision:
 - [ ] Confirm the about-section wording. Every line traces to a fact the developer supplied
       — their stack, the practices it implies, and their stated AI learning direction — but
       the phrasing is Claude's and should read as the developer's own voice.
+
+Design-system decisions made on the developer's behalf, pending confirmation at the Phase 3
+Review Gate. Each is reversible in one file, but each is a taste call rather than a technical
+one, so none should be treated as settled:
+
+- [ ] The typeface triad — Newsreader / Inter / JetBrains Mono. The serif headings are what
+      keep the page from reading like a generated template, and are the most visible and most
+      subjective decision in the system.
+- [ ] The accent hue (OKLCH hue 258, a restrained blue). Blue is the safe professional
+      default rather than a stated preference; if the developer wants a distinguishing
+      colour, this is the token to change.
+- [ ] Shipping a dark scheme at all. Justified above, but the phase brief explicitly warned
+      against adding dark mode by default, so this needs an explicit yes.
+- [ ] Removing Tailwind's default palette. It is a deliberate constraint that will reject
+      `text-gray-600` and similar in every later phase.
 
 Both hero actions ("View projects", "Get in touch") are dropped in production today,
 because no project is published and no contact link is real. Each appears automatically

@@ -129,8 +129,17 @@ export {
 /**
  * Placeholder content is visible while developing so sections can be built and designed,
  * and excluded from production builds so nothing fake ever ships.
+ *
+ * The switch is an explicit opt-in rather than a `NODE_ENV !== "production"` test, for two
+ * reasons. First, correctness: verified on Next 16.3.2, the module that renders a
+ * prerendered route during `next build` sees `process.env.NODE_ENV === "development"`, so a
+ * negated production test does not engage and placeholder links reached the built HTML.
+ * Second, direction of failure: a misread flag should hide a real section, never publish a
+ * fake email address, so the default with no environment at all is "exclude".
+ *
+ * `.env.development` sets this, and Next loads that file for `next dev` only.
  */
-const includePlaceholders = process.env.NODE_ENV !== "production";
+const includePlaceholders = process.env.NEXT_PUBLIC_SHOW_PLACEHOLDERS === "true";
 
 /* -------------------------------------------------------------------------- */
 /* Links                                                                      */
