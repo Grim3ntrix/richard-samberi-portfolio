@@ -122,54 +122,76 @@ Deliberately not built: a per-project case-study route. No project is published,
 route would generate no pages. It belongs to the design phase, and `findPublishedProject()`
 and `hasCaseStudy()` are already there for it.
 
-## Design system — confirmed in Phase 3
+## Design system — confirmed in Phase 3, visual direction revised in refinement 01
 
-Everything visual is Tailwind CSS 4 theme tokens in one file, `src/app/globals.css`. No
-`tailwind.config.js`, no CSS-in-JS, no component library, no new npm dependency.
+Everything visual is Tailwind CSS 4 theme tokens in one file, `src/app/globals.css`, plus one
+typeface in `src/app/fonts.ts`. No `tailwind.config.js`, no CSS-in-JS, no component library,
+no new npm dependency.
+
+Refinement 01 was a **visual-direction** change, not an engineering one. The first cut passed
+its technical review but read as a developer-tool or design-system landing page rather than as
+a personal portfolio. Every accessibility, token, and verification mechanism below survived it
+unchanged; the aesthetic decisions did not. Approved at the Phase 3 Review Gate.
 
 - **Tailwind's default colour palette is removed** (`--color-*: initial`). `text-gray-600`
   therefore produces no style at all, so colour can only come from a semantic token. This is
   the mechanism that keeps off-system greys out of the codebase — not a lint rule or a code
-  review habit.
+  review habit. Note the failure mode it introduces: Tailwind 4 emits nothing for an unknown
+  utility rather than erroring, so a mistyped token name renders unstyled and the build still
+  passes. Cross-check new utility names against the `@theme` blocks.
 - **Colours are OKLCH**, so lightness is perceptually even across hues and a token can be
   retuned without the rest of the scale shifting. Near-neutral greys carry a trace of blue
-  (chroma 0.003–0.015, hue held at 264 for every neutral) so large surfaces read as
+  (chroma 0.002–0.015, hue held at 264 for every neutral) so large surfaces read as
   considered rather than flat grey. One accent, three text levels, no more.
+- **The accent is deliberately quiet** — `oklch(0.44 0.075 250)`, half the chroma of the
+  original `oklch(0.48 0.15 258)`. It reads as considered ink rather than as branding, which
+  leaves project screenshots as the most colourful thing on the page. `--focus` is its own
+  token so the focus ring stays legible if the accent is ever retuned for brand reasons.
 - **`scripts/check-contrast.mjs` reads the palette straight out of the stylesheet** and
   asserts WCAG 2.2 AA text contrast (4.5:1), 1.4.11 non-text contrast (3:1) for the focus
-  ring and control borders, sRGB-gamut safety, and that the dark scheme overrides every
-  colour the light scheme defines. Reading the CSS rather than duplicating the values means
-  the check cannot validate a stale copy. Run by `npm run check:contrast`.
+  ring and control borders, and sRGB-gamut safety. Reading the CSS rather than duplicating
+  the values means the check cannot validate a stale copy. It parses comment-stripped CSS, so
+  a commented-out declaration is not gamut-checked as though it shipped. Run by
+  `npm run check:contrast`.
 - **`--line`/`--line-strong` and `--border-control` are separate tokens** because decorative
   hairlines have no contrast minimum while a border that is the only thing delimiting an
   interactive control must clear 3:1. Splitting them means that requirement cannot be lost
   by reusing the wrong colour.
-- **Light and dark are the same tokens with different values**, swapped on
-  `prefers-color-scheme`. Included because the audience for a developer portfolio browses
-  with a dark system preference more often than not, and honouring it costs one block of
-  token values. No component carries a `dark:` variant, so there is exactly one visual
-  definition per element and the schemes cannot drift. There is deliberately **no theme
-  toggle**: no client JavaScript, no persisted state, no hydration mismatch — the operating
-  system already holds the user's answer.
-- **Three typefaces, self-hosted at build time by `next/font/google`** (`src/app/fonts.ts`):
-  Newsreader (serif) for headings, Inter for interface and body copy, JetBrains Mono for
-  technical metadata. Verified over HTTP: three `woff2` files served from `/_next/static/`
-  and zero requests to `fonts.googleapis.com` or `fonts.gstatic.com`. The mono face is doing
-  semantic work rather than decoration — it marks dates, stacks, and statuses so a reader
-  can distinguish facts about a project from prose about it.
+- **Light-first, and light only.** The dark scheme was removed rather than retuned: a dark
+  scheme is not a portfolio requirement, and the one this system first shipped was part of
+  what made it read as a developer-tool product. Committing to a single well-tuned scheme also
+  halves the surface every later phase has to keep in step. `color-scheme: light` is stated
+  explicitly so form controls and scrollbars match the page. `check-contrast.mjs` fails if a
+  real `@media (prefers-color-scheme)` block reappears, so the scheme cannot come back while
+  leaving half the palette unverified. There is deliberately **no theme toggle**.
+- **One typeface, self-hosted at build time by `next/font/google`** (`src/app/fonts.ts`):
+  Source Sans 3, a humanist sans setting headings and body alike. It replaced a
+  Newsreader / Inter / JetBrains Mono triad — the serif display face was the strongest single
+  signal of an editorial template, and Inter + JetBrains Mono is the developer-tool house
+  style. Hierarchy comes from size, weight (600 for headings), and spacing rather than from a
+  change of voice. `--font-mono` deliberately loads **no webfont** and maps to the reader's
+  system stack: monospace is reserved for real code and technical identifiers, styled on
+  `code`/`kbd`/`samp`/`pre` in the base layer rather than applied per call site. Nothing on
+  the page currently uses it, so shipping a file for it would be wasted bytes.
 - **Type sizes are named for their role**, not their size (`text-title`, `text-meta`,
   `text-lede`), so changing the scale is a change in one file rather than a sweep through
   the app. Display sizes are fluid `clamp(rem + vw)`; a pure-`vw` clamp would ignore the
   reader's browser font-size preference.
-- **Radii are deliberately small** (4–8px). Heavily rounded cards are the visual signature
-  of a template.
+- **Two radii only** — `--radius-control` (6px) and `--radius-panel` (8px). Heavily rounded
+  cards are the visual signature of a template.
+- **Decoration is subtractive.** Where a boundary does no work it is a faint `--surface` fill
+  rather than a border, so the page does not accumulate boxes; `panel` and the technology tags
+  are both unbordered. Structural section rules stay. There are no uppercase wide-tracked
+  labels — weight carries a field name instead.
 - **Motion is two durations and one easing curve**, used only to confirm an interaction.
   Nothing animates on load or on scroll. `prefers-reduced-motion` is honoured globally in
   the base layer rather than per component, so a future animation cannot forget it.
 - **Four components exist**: `Container`, `Section`, `ActionLink`, `TagList` — each removing
   repetition that already existed in `page.tsx`. `Section` takes a typed `SectionId` from the
   content layer, so an anchor cannot drift from the selector that decides whether the
-  section renders. Anything expressible as two or three utility classes stays inline.
+  section renders. Refinement 01 pruned what had no caller: `Container`'s `width` prop and
+  `ContainerWidth` type, and `Section`'s `eyebrow` and `lede`. Anything expressible as two or
+  three utility classes stays inline.
 - **Accessibility is in the foundation**: a skip link that stays in the tab order, a `<main>`
   landmark, one `:focus-visible` outline for the whole application with a 2px offset so it
   stays visible on an accent-filled button, 44px minimum action targets (WCAG 2.5.5), and
@@ -177,6 +199,10 @@ Everything visual is Tailwind CSS 4 theme tokens in one file, `src/app/globals.c
 
 Deliberately not built: a `/styleguide` route. It would be a page to maintain that no
 recruiter reads, and the tokens are already documented where they are defined.
+
+**Do not reintroduce the developer-tool aesthetic in later phases:** no serif display type, no
+monospace for dates or section labels, no uppercase wide-tracked eyebrow labels, no dark
+scheme without an explicit decision, and no accent more saturated than the current one.
 
 ### `NODE_ENV` is not a reliable production signal
 
@@ -236,20 +262,32 @@ Still empty, pending a decision:
       — their stack, the practices it implies, and their stated AI learning direction — but
       the phrasing is Claude's and should read as the developer's own voice.
 
-Design-system decisions made on the developer's behalf, pending confirmation at the Phase 3
-Review Gate. Each is reversible in one file, but each is a taste call rather than a technical
-one, so none should be treated as settled:
+Design-system decisions made on the developer's behalf and **approved at the Phase 3 Review
+Gate**. Recorded because each is a taste call rather than a technical one, so later phases
+should know they were chosen rather than defaulted into:
 
-- [ ] The typeface triad — Newsreader / Inter / JetBrains Mono. The serif headings are what
-      keep the page from reading like a generated template, and are the most visible and most
-      subjective decision in the system.
-- [ ] The accent hue (OKLCH hue 258, a restrained blue). Blue is the safe professional
-      default rather than a stated preference; if the developer wants a distinguishing
-      colour, this is the token to change.
-- [ ] Shipping a dark scheme at all. Justified above, but the phase brief explicitly warned
-      against adding dark mode by default, so this needs an explicit yes.
-- [ ] Removing Tailwind's default palette. It is a deliberate constraint that will reject
+- [x] One typeface — Source Sans 3, headings and body alike. Replaced the original
+      Newsreader / Inter / JetBrains Mono triad.
+- [x] The accent — OKLCH hue 250 at chroma 0.075, quietened from hue 258 at chroma 0.15. Blue
+      remains the safe professional default rather than a stated preference; this is still the
+      token to change if the developer wants a distinguishing colour.
+- [x] Light-only, with the dark scheme removed rather than retuned.
+- [x] Removing Tailwind's default palette. A deliberate constraint that will reject
       `text-gray-600` and similar in every later phase.
+
+Open visual questions from the developer's first look at the rendered page. Raised after Phase
+3 was approved, so they belong to Phase 4 rather than to another Phase 3 pass:
+
+- [ ] Whether the accent at chroma 0.075 is too quiet to register as a brand colour at all.
+      Raising it toward 0.10–0.12 stays restrained while giving the page something to hold on
+      to. One token.
+- [ ] Whether a second, more characterful sans for headings is worth reintroducing. Two
+      families is the conventional answer and sits between "editorial template" and "no voice
+      at all". Must not be a serif — see the guard in the design-system section.
+
+Both are reactions to a page that renders four of ten sections and contains no imagery
+whatsoever, so re-judge them once real content and project screenshots exist rather than
+tuning them against the proof-of-system render.
 
 Both hero actions ("View projects", "Get in touch") are dropped in production today,
 because no project is published and no contact link is real. Each appears automatically

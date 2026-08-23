@@ -48,3 +48,7 @@ desktop.ini
 
 # Local Claude Code settings (project context and instructions stay tracked)
 .claude/settings.local.json
+
+# Kilo code settings (project context and instructions stay tracked)
+.kilo
+.kilo/settings.local.json

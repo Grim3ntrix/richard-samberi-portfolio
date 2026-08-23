@@ -13,9 +13,9 @@
  * - every token resolves inside the sRGB gamut, so no colour is silently
  *   clipped to something other than the value written down
  *
- * The system is light-only by design. If a `prefers-color-scheme: dark` block is
- * ever added, this check fails loudly rather than passing while leaving half the
- * palette unverified.
+ * The system is light-only by design. If a real `@media (prefers-color-scheme)`
+ * block is ever added, this check fails loudly rather than passing while leaving
+ * half the palette unverified.
  *
  * Run with `npm run check:contrast`.
  */
@@ -86,7 +86,19 @@ function parseTokens(block) {
   return tokens;
 }
 
-const css = readFileSync(CSS_PATH, "utf8");
+/**
+ * CSS with comments removed.
+ *
+ * Both the palette parse and the light-only guard below run against this rather
+ * than the raw file. Without it a commented-out declaration would be gamut
+ * checked as though it shipped, and prose describing the dark-scheme decision
+ * would trip the guard that exists to catch a real one.
+ */
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+const css = stripComments(readFileSync(CSS_PATH, "utf8"));
 const palette = parseTokens(rootBlockAfter(css, 0));
 
 /* -------------------------------------------------------------------------- */
@@ -124,8 +136,9 @@ const failures = [];
 
 /* The design is light-only. A dark block would introduce a second set of values
    that none of the checks below would ever see, so treat it as a failure rather
-   than reporting a pass over half the palette. */
-if (css.includes("prefers-color-scheme")) {
+   than reporting a pass over half the palette. Matched as an at-rule, and against
+   comment-stripped CSS, so only a real media query trips it. */
+if (/@media[^{]*prefers-color-scheme/.test(css)) {
   failures.push(
     "globals.css defines a `prefers-color-scheme` block, but this check only " +
       "verifies one scheme — extend it to cover both before shipping that.",
