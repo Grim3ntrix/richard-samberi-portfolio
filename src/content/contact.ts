@@ -16,6 +16,8 @@ import type { Contact } from "./types";
  *
  * `preferredChannel` is a structural default, not a stated preference — confirm it with the
  * developer. It resolves to nothing while the channel it names is still a placeholder.
+ *
+ * No phone channel, by decision rather than by omission: see `LinkId` in `types.ts`.
  */
 export const contact: Contact = {
   blurb: [

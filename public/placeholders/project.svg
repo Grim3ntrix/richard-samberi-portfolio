@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-label="Placeholder graphic">
+  <!--
+    Development placeholder for a project screenshot.
+
+    Deliberately not a mock-up of an interface: it shows no window chrome, no
+    controls, and no invented UI, so it cannot be mistaken for a capture of a real
+    application. Colours are the design system's surface and line tokens.
+
+    Replace by pointing the project's `media` entry at a real screenshot.
+  -->
+  <rect width="1280" height="800" fill="#f3f4f7" />
+  <rect x="8" y="8" width="1264" height="784" fill="none" stroke="#dcdfe6" stroke-width="2" stroke-dasharray="12 10" />
+  <g fill="#74777f" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">
+    <text x="640" y="386" font-size="34" font-weight="600" letter-spacing="0.02em">Screenshot placeholder</text>
+    <text x="640" y="434" font-size="22">Awaiting a real capture · 1280 × 800</text>
+  </g>
+</svg>

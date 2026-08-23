@@ -77,9 +77,10 @@
   --motion-fast: 120ms;
   --motion-base: 220ms;
 
-  /* Distance an anchored section keeps from the top of the viewport. A sticky
-     header would raise this in one place rather than per section. */
-  --scroll-offset: 2rem;
+  /* Distance an anchored section keeps from the top of the viewport. Sized to clear
+     the sticky header (3.75rem plus its hairline) with breathing room, so a jumped-to
+     heading is never hidden behind the bar. One place, not per section. */
+  --scroll-offset: 4.75rem;
 }
 
 /* --------------------------------------------------------------------------

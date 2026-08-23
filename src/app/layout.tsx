@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { SiteFooter, SiteHeader } from "@/components";
 import { getSiteUrl, site } from "@/content";
 
 import { fontVariables } from "./fonts";
@@ -18,20 +19,25 @@ export const metadata: Metadata = {
 /**
  * Application shell.
  *
- * Owns the two things every route needs and none should re-implement: the skip
- * link and the `<main>` landmark it targets. `tabIndex={-1}` lets the skip link
- * move keyboard focus into the content, not merely scroll to it.
+ * Owns what every route needs and none should re-implement: the skip link, the `<main>`
+ * landmark it targets, and the header and footer that frame them. `tabIndex={-1}` lets the
+ * skip link move keyboard focus into the content, not merely scroll to it.
+ *
+ * The header sits before `<main>` so the skip link genuinely skips it, and the landmark order
+ * — banner, main, contentinfo — is the one a screen reader user expects.
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={site.locale} className={fontVariables}>
-      <body className="min-h-dvh">
+      <body className="flex min-h-dvh flex-col">
         <a className="skip-link" href="#content">
           Skip to content
         </a>
-        <main id="content" tabIndex={-1}>
+        <SiteHeader />
+        <main id="content" tabIndex={-1} className="flex-1">
           {children}
         </main>
+        <SiteFooter />
       </body>
     </html>
   );

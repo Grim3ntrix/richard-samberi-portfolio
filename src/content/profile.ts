@@ -11,8 +11,11 @@ import type { Profile } from "./types";
  * them. An availability badge in particular is a claim about their real situation, so it
  * is left unset rather than guessed.
  *
- * Both actions target sections rather than URLs, so neither can point at a placeholder.
- * They appear as soon as their section has content — see `getCallToActions`.
+ * Actions cover the four things a recruiter reaches for — the work, the document, the code,
+ * and a way to make contact. Section targets resolve only when that section rendered, and
+ * link targets resolve only when the URL is real, so an action can never point at a
+ * placeholder or an empty anchor. Today that means `Resume` and `GitHub` appear in
+ * development and drop out of production until real URLs land — see `getCallToActions`.
  */
 export const profile: Profile = {
   name: "Richard Samberi",
@@ -33,6 +36,16 @@ export const profile: Profile = {
       label: "View projects",
       target: { kind: "section", id: "projects" },
       emphasis: "primary",
+    },
+    {
+      label: "Resume",
+      target: { kind: "link", id: "resume" },
+      emphasis: "secondary",
+    },
+    {
+      label: "GitHub",
+      target: { kind: "link", id: "github" },
+      emphasis: "secondary",
     },
     {
       label: "Get in touch",

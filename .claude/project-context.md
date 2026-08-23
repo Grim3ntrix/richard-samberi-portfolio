@@ -107,20 +107,20 @@ Five content rules are enforced by the types and selectors rather than by conven
   page, the hero actions, and any future navigation all read it, so a call to action can
   never point at an anchor that was not rendered. Verified in development: with no
   published project, the "View projects" action is dropped and only "Get in touch" renders.
-- `experience.ts`, `education.ts`, `certifications.ts`, and `experiments.ts` are empty, not
-  placeholder-filled. A fake email is a harmless stand-in that never ships; a fake
-  employer, school, certification, or "AI experiment" is a false employment, credential, or
-  capability claim on a document used for job applications. These need real values or
-  nothing.
+- A fake email is a harmless stand-in that never ships; a fake employer, school,
+  certification, or "AI experiment" would be a false employment, credential, or capability
+  claim on a document used for job applications. Phase 2 therefore left `experience.ts`,
+  `education.ts`, `certifications.ts`, and `experiments.ts` empty rather than
+  placeholder-filled. Phase 4 filled the first three from facts the developer supplied, and
+  flagged the metadata still missing instead of inventing it; `experiments.ts` and
+  `journey.ts` are still empty. The rule is unchanged: real values or nothing.
 
 Presentation renders each section only when it has real content, so nothing appears as an
-empty heading or a "coming soon" placeholder. In production the page currently renders
-identity, about, technologies, and currently learning; everything else is awaiting real
-content.
+empty heading or a "coming soon" placeholder. See the Phase 4 section below for what
+production renders today.
 
-Deliberately not built: a per-project case-study route. No project is published, so the
-route would generate no pages. It belongs to the design phase, and `findPublishedProject()`
-and `hasCaseStudy()` are already there for it.
+Deliberately not built in Phase 2: a per-project case-study route. `findPublishedProject()`
+and `hasCaseStudy()` are already there for it; it belongs to Phase 5.
 
 ## Design system — confirmed in Phase 3, visual direction revised in refinement 01
 
@@ -224,29 +224,111 @@ development-only notice.
 
 **Do not reintroduce a `NODE_ENV` test anywhere content visibility depends on it.**
 
+## Core portfolio — confirmed in Phase 4
+
+The page is composed in `src/app/page.tsx` from `@/content`, wrapped by a shell in
+`src/app/layout.tsx` (skip link, `SiteHeader`, `<main>`, `SiteFooter`). No new npm dependency,
+no client component, no route beyond `/`.
+
+Section order, and why: hero, about, selected projects, technologies, experience, education,
+credentials, current learning, engineering journey, experiments, recruiter resources, contact.
+Projects sit directly after the introduction because they are the strongest evidence the page
+has, and technologies follow them rather than leading, so capabilities are read against work
+that demonstrates them. Order lives in one place — the declaration order of
+`SECTION_HAS_CONTENT` in `src/content/index.ts` is page order, and `getAvailableSections()`
+returns those keys in sequence, so the page and the navigation cannot drift apart.
+
+Three components and one helper module were added:
+
+- `site-header.tsx` — sticky section navigation. A server component: the links are anchors, so
+  navigation works with JavaScript disabled and ships no client bundle. **No hamburger menu** —
+  a disclosure widget needs client state, focus management, and an escape hatch, and five links
+  wrap onto a second row for free. Sticky from the `sm` breakpoint only: on a phone the bar
+  wraps to three rows, and pinning that much of a short viewport costs more reading space than
+  the convenience is worth. The nav lists a curated five (projects, about, experience, skills,
+  contact) rather than all eleven available sections, because listing eleven makes a bar into a
+  table of contents.
+- `site-footer.tsx` — closing identity and recruiter links.
+- `project-card.tsx` — the one component that exists for visual weight rather than to remove
+  duplication. Projects are the primary evidence, so they get a `panel` surface while every
+  other section sits directly on the canvas.
+- `src/lib/format.ts` — date, period, and enum-label formatting. Dates are stored as `YYYY-MM`
+  and formatted at the edge, so no content file contains a pre-formatted string.
+
+Content decisions worth knowing later:
+
+- **Credentials render as a plain list, not as cards.** Giving them the project cards'
+  surface would let three unverified credentials outrank four real projects visually.
+- **`journey.ts` and `experiments.ts` were left empty deliberately.** The engineering-journey
+  facts available are the same three roles the experience section already states, and the phase
+  spec explicitly warns against duplicating the resume; nothing has been built for experiments.
+  Both sections have renderers ready and appear the moment either file has entries.
+- **`SectionId` gained `resume`**, for the recruiter-resources requirement. `resume` is
+  distinct from `contact`: one is the document and profile links a recruiter goes looking for,
+  the other is how to start a conversation.
+- **Placeholder screenshots are stripped separately from placeholder projects.** A project can
+  be real while its screenshot is not — all three confirmed projects are described from
+  evidence but none has a captured screen. `getPublishedProjects()` removes stand-in media in
+  production, and `ProjectCard` renders text-only without it. This was found by grepping the
+  built HTML, not by reasoning: the first build shipped six references to
+  `/placeholders/project.svg`. **Grep the built HTML for every placeholder token at the end of
+  any phase that adds content** — the type system cannot catch a real entry pointing at a fake
+  asset.
+- **The education institution is `null` in the data**, and `getEducation()` substitutes
+  `Institution [pending confirmation]` in development only. Storing a plausible school name —
+  even as sample data — would put a false credential claim in a file that ships. The bracketed
+  form is unmistakable if it ever escapes.
+- **No phone channel exists, by the developer's explicit decision.** A `phone` link was
+  scaffolded in Phase 4 against a structural reading of "contact details" — the developer had
+  never asked for one — and carried Ofcom's fiction-reserved `+44 1632 960000` as its
+  placeholder. On review the developer dropped the channel outright: a published number invites
+  cold calls and SMS spam, and email carries any genuine approach. `phone` was removed from
+  `LinkId`, not merely left unused, so restoring it requires a type change and therefore a
+  fresh decision. **Do not add a phone channel back without asking.**
+
+  One consequence is still open and belongs to the resume, not to the site: a publicly hosted
+  CV exposes whatever number is printed on it, and a linked PDF is indexable. The options are a
+  hosted copy with the number removed, a gated document, or accepting the exposure. Recorded
+  under "Missing information" so it is decided when the real resume is supplied.
+
 ## Missing information
 
 Required before the corresponding content can be written. Do not invent values — ask.
 
 Placeholder-filled for now (developer's explicit choice; swap in real values before
-deployment, and delete the `placeholder` flag in `profile.ts`):
+deployment, and delete the `placeholder` flag on each entry in `contact.ts`):
 
 - [ ] Professional email address
 - [ ] LinkedIn URL
 - [ ] Public GitHub profile URL to display (the git remote uses the account `Grim3ntrix` —
       confirm whether that is the profile to showcase)
-- [ ] Resume / CV (hosted URL or file)
+- [ ] Resume / CV (hosted URL or file). Decide at the same time whether the hosted copy should
+      carry the phone number printed on the private version: the site lists no number, but a
+      linked PDF is public and indexable.
+
+Supplied in Phase 4, but incomplete. Each entry is real; the missing metadata is flagged in
+the data rather than invented, and keeps the entry out of production until it lands:
+
+- [ ] Credential issuers, dates, credential IDs, and verification URLs, for all three of
+      `Internship / OJT Certificate — 600 hours`, `MIC-P`, and `Scrum Fundamentals Certified`.
+      All three carry `placeholder: true`, so **production renders no credentials section at
+      all** today. Also confirm what `MIC-P` stands for — it is recorded exactly as written and
+      the acronym was deliberately not expanded.
+- [ ] Education: the institution name, and the enrolment year if the study period should show
+      as a range rather than "Graduated 2024". `education.ts` holds `null` for both.
+- [ ] Project screenshots. All three confirmed projects use a stand-in SVG that is stripped in
+      production, so those cards ship as text.
+- [ ] The real name of the point-of-sale work, plus a summary, role, stack, and period. It is
+      the one project entry still carrying `placeholder: true` and is dev-only.
+- [ ] Repository or live-demo links for any project, and per-project case-study details: scope,
+      timeline, verifiable outcomes. No project currently has a `links` array or a `caseStudy`.
 
 Still empty, because a placeholder would be a false claim rather than a stand-in:
 
-- [ ] Certifications actually held — name, issuer, and a real verification URL
-- [ ] Work experience — employer, job title, and real date ranges
-- [ ] Education — institution, credential, and real date range
-- [ ] Engineering journey — the dated milestones that show how the developer got here
+- [ ] Engineering journey — the dated milestones that show how the developer got here, beyond
+      the three roles the experience section already states
 - [ ] AI / engineering experiments — nothing has been built yet; the AI work is currently
       learning, which `learning.ts` already records
-- [ ] Per-project case-study details: role, scope, timeline, stack, verifiable outcomes,
-      repository or demo links
 
 Still empty, pending a decision:
 
@@ -285,15 +367,18 @@ Open visual questions from the developer's first look at the rendered page. Rais
       families is the conventional answer and sits between "editorial template" and "no voice
       at all". Must not be a serif — see the guard in the design-system section.
 
-Both are reactions to a page that renders four of ten sections and contains no imagery
-whatsoever, so re-judge them once real content and project screenshots exist rather than
-tuning them against the proof-of-system render.
+Both remain **open**. Phase 4 changed neither token. Real content now exists, but project
+screenshots still do not, so the page still contains no imagery at all — which was half the
+reason to defer the judgement. Re-judge them against a page with screenshots in it.
 
-Both hero actions ("View projects", "Get in touch") are dropped in production today,
-because no project is published and no contact link is real. Each appears automatically
-once its target has content.
+Of the four hero actions, only "View projects" resolves in production. Every contact link is
+still a placeholder, so in a production build `contact` has no content: "Get in touch", the
+contact section, the recruiter-resources section, and the header's Resume link are all dropped.
+Each appears automatically once its target has real content — which is the
+`isSectionAvailable()` rule doing its job, not a bug.
 
-All four candidate projects are `draft` entries in `src/content/projects.ts`, each listing
-its own outstanding fields in `missing`. Nothing about them is rendered until the developer
-supplies that content. `POS-related work` and
-`Memorial Management / inventory-related work` also need confirmed real names.
+Four projects are `published` in `src/content/projects.ts`; the point-of-sale entry carries
+`placeholder: true` and is dev-only, so production renders three. `ItrackRepair` and
+`RFID School Attendance` are featured and lead the grid. The memorial-management work is
+described as maintenance and enhancement of an **existing** system, never as ownership. The
+point-of-sale entry still needs its confirmed real name.

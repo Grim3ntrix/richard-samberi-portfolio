@@ -16,13 +16,38 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 3 — Design System: **complete, refinement 01 applied, reviewed and approved.** Phase 4
-has not been started.
+Phase 4 — Core Portfolio: **complete and approved.** Phase 5 has not been started.
+
+`src/app/page.tsx` composes the whole portfolio from the content layer, in the order a
+recruiter asks: hero, about, selected projects, technologies, experience, education,
+credentials, current learning, recruiter resources, contact. `src/app/layout.tsx` owns the
+shell — skip link, `SiteHeader`, `<main>`, `SiteFooter`. Phase 4 added three components
+(`site-header.tsx`, `site-footer.tsx`, `project-card.tsx`) and one helper module
+(`src/lib/format.ts`) for dates, periods, and enum labels. Everything is a server component;
+navigation is plain anchors, so it needs no client bundle.
+
+The content written this phase is real, from facts the developer supplied: three roles in
+`experience.ts`, one degree in `education.ts`, three credentials in `certifications.ts`, four
+projects in `projects.ts`. What is still unconfirmed is **flagged, not invented** —
+`placeholder: true` on the sample project, all three credentials, and every stand-in
+screenshot; `null` on the education institution and enrolment year. `getEducation()`
+substitutes a visibly bracketed `Institution [pending confirmation]` in development only, so
+the layout is evaluable without a plausible-looking school name ever existing in the data.
+
+There is deliberately **no phone channel**. The developer decided against publishing a number:
+email carries any genuine approach, and a number in the page source invites cold calls and SMS
+spam. `LinkId` no longer contains `phone`, so re-adding the channel is a type change, not an
+oversight. Note that a publicly hosted resume PDF exposes whatever number is printed on it
+regardless — that is a separate decision, recorded in `.claude/project-context.md`.
+
+`journey.ts` and `experiments.ts` are still empty on purpose. The engineering-journey facts
+are the same three roles the experience section already states, and printing them twice is the
+resume duplication the phase spec warns against; no experiment has been built yet.
 
 The visual foundation lives in `src/app/globals.css` as Tailwind 4 theme tokens — palette,
 type scale, widths, spacing rhythms, radii, easing — plus `src/app/fonts.ts` (one
-self-hosted typeface), four layout primitives in `src/components/`, `src/lib/cx.ts`, and
-`scripts/check-contrast.mjs`. `src/app/page.tsx` and `layout.tsx` render through the system.
+self-hosted typeface), seven components in `src/components/`, `src/lib/` (`cx.ts`,
+`format.ts`), and `scripts/check-contrast.mjs`.
 
 Refinement 01 was a **visual-direction** change, not an engineering one: the first cut was
 technically sound but read as a developer-tool or design-system landing page rather than a
@@ -40,9 +65,11 @@ Phase 3 also fixed a defect inherited from Phase 2 — see "`NODE_ENV` is not a 
 production signal" in `.claude/project-context.md`. Placeholder contact links were reaching
 the production HTML. The guard in `src/content/index.ts` is now an explicit opt-in
 (`NEXT_PUBLIC_SHOW_PLACEHOLDERS`, set by `.env.development`), verified in both directions.
+Phase 4 extended the same guard to sample projects, unverifiable credentials, stand-in
+screenshots, and the unconfirmed education institution.
 
-There is no page composition beyond a proof-of-system render, no navigation, no confirmed
-project content, and no deployment configuration yet.
+Still not built: per-project case-study routes (Phase 5), any AI experiment (Phase 6), and
+deployment configuration (Phase 9).
 
 ## Local toolchain
 

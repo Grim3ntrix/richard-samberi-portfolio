@@ -35,6 +35,8 @@ import type {
   CaseStudyNarrativeSection,
   Certification,
   Contact,
+  CredentialStatus,
+  CredentialType,
   DraftProject,
   EducationEntry,
   EmploymentType,
@@ -79,6 +81,8 @@ export type {
   CaseStudyNarrativeSection,
   Certification,
   Contact,
+  CredentialStatus,
+  CredentialType,
   DraftProject,
   EducationEntry,
   EmploymentType,
@@ -189,9 +193,42 @@ export function hasPlaceholderLinks(): boolean {
 /* Projects                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** Projects with confirmed case-study content. Currently empty by design. */
+/**
+ * Projects that may be rendered.
+ *
+ * Sample entries render in development and are excluded from production, on the same rule as
+ * the contact links and the credentials — so a card whose copy is not yet confirmed cannot
+ * reach a recruiter.
+ *
+ * Placeholder screenshots are stripped separately, because a project can be real while its
+ * screenshot is not: the confirmed projects are described from evidence but none has a captured
+ * screen yet. Production therefore renders those cards without an image rather than with a
+ * stand-in frame, which would read as an unfinished page.
+ */
 export function getPublishedProjects(): readonly PublishedProject[] {
-  return projects.filter(isPublishedProject);
+  const published = projects
+    .filter(isPublishedProject)
+    .filter((project) => includePlaceholders || project.placeholder !== true);
+
+  return includePlaceholders ? published : published.map(withoutPlaceholderMedia);
+}
+
+/** The same project with any stand-in screenshot removed, or unchanged when it has none. */
+function withoutPlaceholderMedia(project: PublishedProject): PublishedProject {
+  const { media, ...rest } = project;
+  if (!media?.some((item) => item.placeholder === true)) return project;
+
+  const real = media.filter((item) => item.placeholder !== true);
+  return real.length > 0 ? { ...rest, media: real } : rest;
+}
+
+/** True when any rendered project card is a sample, or is showing a stand-in screenshot. */
+export function hasPlaceholderProjects(): boolean {
+  return getPublishedProjects().some(
+    (project) =>
+      project.placeholder === true ||
+      project.media?.some((item) => item.placeholder === true) === true,
+  );
 }
 
 /** Published projects the developer wants shown first. */
@@ -255,16 +292,71 @@ export function hasCaseStudy(project: PublishedProject): boolean {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Credentials                                                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Credentials that may be shown.
+ *
+ * Sample entries render in development and are excluded from production, on the same rule as
+ * the contact links: a credential whose issuer and verification URL are unconfirmed must not
+ * reach a recruiter, because an unverifiable credential claim is worse than no claim.
+ */
+export function getVisibleCertifications(): readonly Certification[] {
+  return certifications.filter(
+    (certification) => includePlaceholders || certification.placeholder !== true,
+  );
+}
+
+/** True when any rendered credential is sample data rather than confirmed metadata. */
+export function hasPlaceholderCertifications(): boolean {
+  return getVisibleCertifications().some(
+    (certification) => certification.placeholder === true,
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Education                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Text marking a value the developer has not supplied yet.
+ *
+ * Bracketed and lowercase so it cannot be misread as a real organisation name if it is ever
+ * seen outside development. It is only ever substituted when `includePlaceholders` is on.
+ */
+const PENDING = "[pending confirmation]";
+
+/**
+ * Education entries, with unsupplied detail marked in development.
+ *
+ * The entries themselves are real. Only the institution name is missing, and substituting a
+ * visible stand-in here — rather than storing one in `education.ts` — means the data module
+ * keeps saying exactly what is true (`null`), while the layout can still be evaluated with
+ * the field populated. Production renders the entry without the institution line.
+ */
+export function getEducation(): readonly EducationEntry[] {
+  if (!includePlaceholders) return education;
+
+  return education.map((entry) =>
+    entry.institution === null ? { ...entry, institution: `Institution ${PENDING}` } : entry,
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Sections                                                                   */
 /* -------------------------------------------------------------------------- */
 
 /**
  * Whether each section has real content.
  *
- * One source of truth for "does this section exist?", so the page, the hero actions, and
- * any future navigation cannot disagree — which is what would otherwise produce a nav item
- * or a call to action pointing at an anchor that was never rendered. Typed as a `Record`
- * over `SectionId` so adding a section is a compile error until it is answered here.
+ * One source of truth for "does this section exist?", so the page, the hero actions, and the
+ * navigation cannot disagree — which is what would otherwise produce a nav item or a call to
+ * action pointing at an anchor that was never rendered. Typed as a `Record` over `SectionId`
+ * so adding a section is a compile error until it is answered here.
+ *
+ * Declaration order is page order: `getAvailableSections()` returns these keys in sequence,
+ * so the page and the navigation read the same running order from one list.
  */
 const SECTION_HAS_CONTENT: Record<SectionId, () => boolean> = {
   about: () =>
@@ -272,14 +364,21 @@ const SECTION_HAS_CONTENT: Record<SectionId, () => boolean> = {
     about.interests.length > 0 ||
     about.focus.length > 0 ||
     about.direction !== null,
+  projects: () => getPublishedProjects().length > 0,
   skills: () => skillGroups.length > 0,
   experience: () => experience.length > 0,
   education: () => education.length > 0,
-  journey: () => journey.length > 0,
-  projects: () => getPublishedProjects().length > 0,
-  experiments: () => experiments.length > 0,
-  certifications: () => certifications.length > 0,
+  certifications: () => getVisibleCertifications().length > 0,
   learning: () => learningFocus.topics.length > 0,
+  journey: () => journey.length > 0,
+  experiments: () => experiments.length > 0,
+  /*
+   * The recruiter-resource section. Distinct from `contact`: this one is the document and
+   * profile links a recruiter goes looking for, while `contact` is how to start a
+   * conversation. It needs at least one of those resources to be worth rendering — a
+   * heading over a single email link would be a section for its own sake.
+   */
+  resume: () => getRecruiterLinks().length > 0,
   contact: () => getVisibleLinks().length > 0,
 };
 

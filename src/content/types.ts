@@ -43,6 +43,7 @@ export type SectionId =
   | "experiments"
   | "certifications"
   | "learning"
+  | "resume"
   | "contact";
 
 /* -------------------------------------------------------------------------- */
@@ -61,7 +62,14 @@ export interface SiteMeta {
 /* Links                                                                      */
 /* -------------------------------------------------------------------------- */
 
-/** A link the site may render, once a real destination exists. */
+/**
+ * A link the site may render, once a real destination exists.
+ *
+ * There is deliberately no `phone`. A portfolio does not need a public phone number: email
+ * carries any genuine approach, and a number in the page source is harvested for cold calls
+ * and SMS spam. Removed here rather than left unused so nothing can add the channel back
+ * without the decision being made again.
+ */
 export type LinkId = "email" | "github" | "linkedin" | "resume";
 
 /**
@@ -231,9 +239,18 @@ export interface ProjectLink {
   readonly href: string;
 }
 
-/** A screenshot or other visual. Real captured media only — never a mock-up. */
+/**
+ * A screenshot or other visual.
+ *
+ * Real captured media, or a clearly-marked development placeholder flagged as such — never
+ * a mock-up presented as a capture. A generated image of an interface that never existed is
+ * a fabricated claim about the software, so `placeholder` exists to keep that distinction
+ * explicit in the data rather than resting on whoever wrote the `alt` text.
+ */
 export interface ProjectMedia extends ImageAsset {
   readonly caption?: string;
+  /** Marks the image as a stand-in awaiting a real capture. */
+  readonly placeholder?: true;
 }
 
 /** A concrete problem hit while building, and what was done about it. */
@@ -348,6 +365,15 @@ export interface PublishedProject extends ProjectIdentity {
   readonly media?: readonly ProjectMedia[];
   readonly links?: readonly ProjectLink[];
   readonly caseStudy?: CaseStudy;
+  /**
+   * Marks the entry as a sample used to evaluate layout rather than a described project.
+   *
+   * Renders in development and is excluded from production by `getPublishedProjects()`. For
+   * a project whose scope is real but whose details are unconfirmed, this is the honest
+   * middle ground between a `draft` that shows nothing and a published card that overstates
+   * what is known. Delete the flag once the copy is confirmed.
+   */
+  readonly placeholder?: true;
 }
 
 export type Project = DraftProject | PublishedProject;
@@ -396,20 +422,68 @@ export interface LearningFocus {
 /* -------------------------------------------------------------------------- */
 
 /**
- * A credential the developer actually holds.
+ * What kind of credential an entry is.
  *
- * Never populated speculatively. A fabricated certification on a portfolio used for job
- * applications is a false credential claim, so every entry needs a real issuer, and
- * `credentialUrl` must point at a genuine verification page or be omitted.
+ * An OJT certificate and a proctored certification are both worth showing but are not the
+ * same claim, and collapsing them would overstate the weaker one. The type is required so
+ * that distinction is always made explicitly.
+ */
+export type CredentialType =
+  | "certification"
+  | "internship-certificate"
+  | "professional-credential";
+
+/**
+ * Whether the credential is held yet.
+ *
+ * `upcoming` and `in-progress` exist so a planned certification can be shown honestly
+ * instead of being either hidden or misrepresented as earned. Presentation must make the
+ * distinction visible — see the credential section in `page.tsx`.
+ */
+export type CredentialStatus = "earned" | "in-progress" | "upcoming";
+
+/**
+ * A credential the developer holds, is working toward, or plans to take.
+ *
+ * A fabricated certification on a portfolio used for job applications is a false credential
+ * claim, so nothing here is populated speculatively: `issuer` is `null` until supplied,
+ * every optional field is omitted rather than estimated, and `credentialUrl` must point at a
+ * genuine verification page or be absent.
+ *
+ * Entries whose metadata is still sample data carry `placeholder: true` and are excluded
+ * from production builds by `getVisibleCertifications()`, the same mechanism the contact
+ * links use. That is what makes it safe to model a credential's layout before its real
+ * issuer and date exist.
  */
 export interface Certification {
   readonly id: string;
   readonly name: string;
-  readonly issuer: string;
+  readonly type: CredentialType;
+  readonly status: CredentialStatus;
+  /** `null` until the developer supplies the issuing organisation. Never guessed. */
+  readonly issuer: string | null;
   /** Year or ISO date. Omit rather than estimate. */
   readonly issuedOn?: string;
+  /** Only where the credential genuinely expires. */
+  readonly expiresOn?: string;
+  /** As printed on the credential. Omit unless known. */
+  readonly credentialId?: string;
   /** Verification URL. Omit unless a real one exists. */
   readonly credentialUrl?: string;
+  /** One line of context: what the credential covers or how it was earned. */
+  readonly description?: string;
+  /**
+   * The certificate itself. Real scans only — never generated artwork, which could be
+   * mistaken for a genuine document.
+   */
+  readonly image?: ImageAsset;
+  /**
+   * Marks the entry's metadata as sample data rather than confirmed fact.
+   *
+   * Renders in development so the credential layout can be evaluated, and is dropped from
+   * production builds. Delete the flag once every field is real.
+   */
+  readonly placeholder?: true;
 }
 
 export type EmploymentType =
@@ -441,17 +515,21 @@ export interface ExperienceEntry {
 /**
  * A completed or in-progress qualification.
  *
- * Held to the same standard as `Certification` and `ExperienceEntry`: an invented
- * institution or degree is a false credential claim, so entries are real or absent.
+ * `credential` is the one required fact, because a qualification with no name says nothing.
+ * `institution` and `start` are nullable for a specific reason: the developer may know they
+ * hold a degree and the year it was awarded without those two values being on record here,
+ * and an invented school or enrolment year is a false credential claim rather than a styling
+ * stand-in. A null renders as omitted detail, never as a guess.
  */
 export interface EducationEntry {
   readonly id: string;
   /** The qualification as awarded, e.g. "BS Information Technology". */
   readonly credential: string;
-  readonly institution: string;
-  /** Year or `YYYY-MM`. */
-  readonly start: string;
-  /** `null` means in progress. */
+  /** `null` until the institution name is supplied. Never inferred from anything else. */
+  readonly institution: string | null;
+  /** Year or `YYYY-MM`; `null` when the start date is not on record. */
+  readonly start: string | null;
+  /** Year or `YYYY-MM`; `null` means in progress. */
   readonly end: string | null;
   /** Field or specialisation, when it adds something the credential does not. */
   readonly focus?: string;

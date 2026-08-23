@@ -2,7 +2,7 @@
 
 Source code for my personal developer portfolio.
 
-**Status: Phase 3 — Design System** (complete, refinement 01 applied, reviewed and approved)
+**Status: Phase 4 — Core Portfolio** (complete)
 
 ## Overview
 
@@ -14,17 +14,25 @@ This repository contains my personal developer portfolio. The site is intended t
 - skills
 - AI engineering experimentation
 
-The typed content layer and the design system now exist, and the application renders through
-both. What renders today is a proof of that foundation rather than the finished page:
-composition — navigation, a hero with real hierarchy, project presentation, a footer —
-arrives in Phase 4.
+The site now renders as a complete single-page portfolio: a sticky section navigation, a hero,
+about, selected projects, technologies, experience, education, credentials, current learning,
+recruiter resources, and contact, closed by a footer. Every section is composed from the typed
+content layer through the design system, server-rendered, with no client-side JavaScript for
+navigation.
 
-Much of the content model is still empty by design. Experience, education, engineering
-journey, experiments, and certifications hold no entries, and every candidate project is
-still a draft, so those sections do not render at all. That is the content layer declining to
-publish claims it cannot evidence — the rules below are enforced by the type system, not by
-convention — so filling them in is what brings those sections to life. Personal links are
-placeholders today and are excluded from production builds until real values land.
+Some values are still awaiting confirmation, and the content layer refuses to publish them.
+Personal links (email, GitHub, LinkedIn, resume), credential metadata (issuer, dates,
+verification URLs), project screenshots, and the education institution are development-only
+stand-ins: visible under `npm run dev` — each marked by a visible development notice — and
+stripped from production builds, so nothing unverifiable reaches a recruiter. Supplying the
+real values is what brings those parts of the page to life; the rules below are enforced by the
+type system and the content selectors rather than by convention.
+
+No phone number is listed, by choice rather than omission: email carries any genuine approach,
+and a number published in the page source attracts cold calls and SMS spam.
+
+The engineering journey and experiments sections hold no entries and so do not render at all.
+A per-project case-study route does not exist yet — it is Phase 5.
 
 ## Stack
 
@@ -56,13 +64,15 @@ Three rules are enforced by the types and selectors rather than by convention:
 - **Nothing unverified renders.** A project is a `draft | published` union, and promoting
   one requires a summary, role, and stack — so a partially evidenced case study fails type
   checking instead of shipping.
-- **Placeholder links never ship.** Placeholders use the reserved `.invalid` TLD (RFC 2606)
-  and render only when `NEXT_PUBLIC_SHOW_PLACEHOLDERS` is explicitly set, which
-  `.env.development` does for `next dev`. The flag is opt-in so that an unset or misread
-  environment hides a real section rather than publishing a fake email address.
+- **Placeholder content never ships.** Placeholder links use the reserved `.invalid` TLD
+  (RFC 2606), and sample projects, unverifiable credentials, stand-in screenshots, and the
+  unconfirmed education institution each carry an explicit flag. All of them render only when
+  `NEXT_PUBLIC_SHOW_PLACEHOLDERS` is set, which `.env.development` does for `next dev`. The
+  flag is opt-in so that an unset or misread environment hides a real section rather than
+  publishing a fake email address or an unverifiable credential.
 - **No dead links or empty sections.** One selector answers "does this section have
-  content?", and the page, the hero actions, and any future navigation all read it — so a
-  link can never point at a section that was not rendered.
+  content?", and the page, the hero actions, and the navigation all read it — so a link can
+  never point at a section that was not rendered.
 
 ## Design system
 
@@ -89,13 +99,16 @@ tokens — no `tailwind.config.js`, no CSS-in-JS, no component library.
   prominent thing on the page.
 - **Motion.** Two durations and one easing curve, used only to confirm an interaction.
   Nothing animates on load or on scroll, and `prefers-reduced-motion` is honoured globally.
-- **Components.** Four primitives — `Container`, `Section`, `ActionLink`, `TagList` — each
-  earning its place by removing repetition that already exists. Everything else is utility
-  classes on semantic markup.
+- **Components.** Four layout primitives — `Container`, `Section`, `ActionLink`, `TagList` —
+  plus the three pieces Phase 4 needed: `SiteHeader`, `SiteFooter`, and `ProjectCard`. Each
+  earns its place by removing repetition that already exists. Everything else is utility
+  classes on semantic markup, and every component is a server component.
 
 Accessibility is built into the foundation rather than retrofitted: a skip link, a `<main>`
-landmark, one `:focus-visible` treatment for the whole application, `44px` minimum action
-targets, and accessible names on tag lists.
+landmark that receives focus, banner / main / contentinfo landmark order, one
+`:focus-visible` treatment for the whole application, `44px` minimum action and navigation
+targets, accessible names on tag lists, and section anchors that clear the sticky header.
+Navigation is plain anchors, so it works with JavaScript disabled.
 
 ## Requirements
 
@@ -119,22 +132,30 @@ npm start              # serve the production build
 ```text
 .claude/
   project-context.md   durable project context for Claude Code
+public/
+  placeholders/
+    project.svg        stand-in project screenshot (development only)
+    certificate.svg    stand-in certificate scan (development only)
 scripts/
   check-contrast.mjs   WCAG contrast check, reads the palette from globals.css
 src/
   app/
     globals.css        design system: palette, theme tokens, base, utilities
     fonts.ts           self-hosted typeface exposed as a CSS variable
-    layout.tsx         root layout; skip link, main landmark, font variables
-    page.tsx           home route; renders the content layer
+    layout.tsx         app shell; skip link, header, main landmark, footer
+    page.tsx           the portfolio page; composes every section
   components/
-    index.ts           barrel for the layout primitives
+    index.ts           barrel for the components
     container.tsx      page width and gutters
     section.tsx        titled section with a typed anchor id
     action-link.tsx    primary / secondary call-to-action link
     tag-list.tsx       technology tags
+    site-header.tsx    sticky section navigation
+    site-footer.tsx    closing identity and recruiter links
+    project-card.tsx   a project's scannable summary
   lib/
     cx.ts              conditional class-name joiner
+    format.ts          date, period, and enum-label formatting
   content/
     types.ts           the content model
     index.ts           public API (@/content) and selectors
@@ -175,8 +196,8 @@ Phase 0 — Repository foundation    done
 Phase 1 — Application scaffold     done
 Phase 2 — Content architecture     done (refinement 01 applied)
 Phase 3 — Design system            done (refinement 01 applied)
-Phase 4 — Core portfolio           ← next
-Phase 5 — Project case studies
+Phase 4 — Core portfolio           done
+Phase 5 — Project case studies     ← next
 Phase 6 — AI experiment
 Phase 7 — UX / recruiter review
 Phase 8 — SEO / accessibility / performance

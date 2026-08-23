@@ -1,49 +1,56 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
-import { ActionLink, Container, Section, TagList } from "@/components";
+import { ActionLink, Container, ProjectCard, Section, TagList } from "@/components";
 import {
   about,
-  certifications,
   contact,
-  education,
   experience,
   experiments,
   getCallToActions,
-  getCaseStudyNarrative,
+  getEducation,
+  getFeaturedProjects,
   getPublishedProjects,
   getRecruiterLinks,
   getPreferredChannel,
+  getVisibleCertifications,
+  getVisibleLinks,
+  hasPlaceholderCertifications,
   hasPlaceholderLinks,
+  hasPlaceholderProjects,
   isSectionAvailable,
   journey,
   learningFocus,
   profile,
   skillGroups,
-  type ProjectPeriod,
 } from "@/content";
+import {
+  CREDENTIAL_TYPE_LABEL,
+  EMPLOYMENT_TYPE_LABEL,
+  formatCredentialStatus,
+  formatDateRange,
+  formatStudyPeriod,
+  metaLine,
+} from "@/lib/format";
 
 /**
- * The content layer rendered through the design system.
+ * The portfolio page.
  *
- * Section visibility comes from `isSectionAvailable`, the same source the hero actions
- * resolve against, so a section, its anchor, and any link to it can never disagree. An
- * unsupplied value therefore produces no heading, no empty state, and no dead link.
+ * Section order answers a recruiter's questions in the order they ask them: who is this,
+ * what have they built, what with, where did they learn it, what can be verified, and how do
+ * I reach them. Projects sit directly after the introduction because they are the strongest
+ * evidence the page has; skills follow them rather than leading, so capabilities are read
+ * against work that demonstrates them.
  *
- * Page composition — navigation, a hero with real hierarchy, project storytelling —
- * belongs to the next phase. What is here proves the system: every colour, size, and
- * space comes from a token, and the four primitives carry the repeated markup.
+ * Every section is gated on `isSectionAvailable`, the same source the navigation and the hero
+ * actions resolve against, so a section, its anchor, and every link to it agree by
+ * construction. An unsupplied value produces no heading, no empty state, and no dead link.
  */
 
-/**
- * Sections are separated by a hairline with equal space either side, rather than by a
- * container gap, so the rule sits centred in the rhythm instead of hugging the block above.
- */
+/** Sections are separated by a hairline with equal space either side. */
 const SECTION_RULE = "border-t border-line py-section";
 
-/**
- * Supporting detail: dates, organisations, statuses. Recessed by size and colour rather
- * than by switching to monospace — a date is prose, not code.
- */
+/** Supporting detail: dates, organisations, statuses. Recessed by size and colour. */
 const META = "text-meta text-ink-subtle";
 
 /** Bulleted supporting points, constrained to the reading measure. */
@@ -58,12 +65,18 @@ const PROSE = "flex max-w-measure flex-col gap-4";
 
 export default function HomePage() {
   const actions = getCallToActions();
-  const projects = getPublishedProjects();
+  const projects = orderProjects();
+  const certifications = getVisibleCertifications();
   const recruiterLinks = getRecruiterLinks();
+  const contactChannels = getVisibleLinks();
   const preferredChannel = getPreferredChannel();
 
   return (
     <Container className="flex flex-col">
+      {/*
+        The hero. A `<header>` rather than a `Section`, because it holds the page's only `h1`
+        and is not an anchored destination — the name is the heading, not a section title.
+      */}
       <header className="flex flex-col gap-rhythm py-section">
         {profile.image ? (
           <Image
@@ -160,8 +173,35 @@ export default function HomePage() {
         </Section>
       ) : null}
 
+      {isSectionAvailable("projects") ? (
+        <Section id="projects" title="Selected projects" className={SECTION_RULE}>
+          {hasPlaceholderProjects() ? (
+            <DevelopmentNotice>
+              Development only: entries marked as samples, and every placeholder screenshot,
+              are excluded from production builds.
+            </DevelopmentNotice>
+          ) : null}
+
+          {/*
+            Two columns from the small breakpoint up. The cards carry their own internal
+            rhythm, so the grid only has to space them.
+          */}
+          <ul className="grid gap-rhythm sm:grid-cols-2">
+            {projects.map((project) => (
+              <li key={project.slug} className="flex">
+                <ProjectCard project={project} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
       {isSectionAvailable("skills") ? (
         <Section id="skills" title="Technologies" className={SECTION_RULE}>
+          <p className="max-w-measure text-ink-muted">
+            The stack behind the projects above. Listed without proficiency ratings — the
+            work is the evidence.
+          </p>
           <dl className="grid gap-rhythm sm:grid-cols-2">
             {skillGroups.map((group) => (
               <div key={group.id} className="flex flex-col gap-2">
@@ -184,9 +224,11 @@ export default function HomePage() {
                 <p className={META}>
                   {metaLine(
                     entry.organization,
-                    `${entry.start} – ${entry.end ?? "Present"}`,
+                    formatDateRange(entry.start, entry.end),
                     entry.location,
-                    entry.employmentType,
+                    entry.employmentType
+                      ? EMPLOYMENT_TYPE_LABEL[entry.employmentType]
+                      : null,
                   )}
                 </p>
                 {entry.summary ? <p className="max-w-measure">{entry.summary}</p> : null}
@@ -209,15 +251,11 @@ export default function HomePage() {
       {isSectionAvailable("education") ? (
         <Section id="education" title="Education" className={SECTION_RULE}>
           <ul className="flex flex-col gap-rhythm">
-            {education.map((entry) => (
+            {getEducation().map((entry) => (
               <li key={entry.id} className="flex flex-col gap-2">
                 <h3 className="text-heading">{entry.credential}</h3>
                 <p className={META}>
-                  {metaLine(
-                    entry.institution,
-                    `${entry.start} – ${entry.end ?? "Present"}`,
-                    entry.focus,
-                  )}
+                  {metaLine(entry.institution, formatStudyPeriod(entry), entry.focus)}
                 </p>
                 {entry.highlights && entry.highlights.length > 0 ? (
                   <ul className={BULLETS}>
@@ -229,6 +267,91 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+        </Section>
+      ) : null}
+
+      {isSectionAvailable("certifications") ? (
+        <Section id="certifications" title="Credentials" className={SECTION_RULE}>
+          {hasPlaceholderCertifications() ? (
+            <DevelopmentNotice>
+              Development only: these entries are awaiting their real issuer and dates, and
+              are excluded from production builds. The certificate images are placeholders.
+            </DevelopmentNotice>
+          ) : null}
+
+          {/*
+            A plain list, not cards. Credentials support the projects rather than competing
+            with them, and giving them the same surface treatment would invert that.
+          */}
+          <ul className="flex flex-col gap-rhythm">
+            {certifications.map((certification) => {
+              const status = formatCredentialStatus(certification.status);
+
+              return (
+                <li key={certification.id} className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h3 className="text-subheading">{certification.name}</h3>
+                    {/*
+                      An unearned credential always carries its status, so a planned
+                      certification can never be read as one already held.
+                    */}
+                    {status ? (
+                      <span className="rounded-control bg-surface px-2 py-0.5 text-meta text-ink-muted">
+                        {status}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <p className={META}>
+                    {metaLine(
+                      CREDENTIAL_TYPE_LABEL[certification.type],
+                      certification.issuer,
+                      certification.issuedOn,
+                      certification.expiresOn
+                        ? `Expires ${certification.expiresOn}`
+                        : null,
+                      certification.credentialId
+                        ? `ID ${certification.credentialId}`
+                        : null,
+                    )}
+                  </p>
+
+                  {certification.description ? (
+                    <p className="max-w-measure text-small text-ink-muted">
+                      {certification.description}
+                    </p>
+                  ) : null}
+
+                  {certification.image ? (
+                    <Image
+                      src={certification.image.src}
+                      alt={certification.image.alt}
+                      width={certification.image.width}
+                      height={certification.image.height}
+                      sizes="16rem"
+                      unoptimized={certification.image.src.endsWith(".svg")}
+                      className="h-auto w-full max-w-64 rounded-panel border border-line"
+                    />
+                  ) : null}
+
+                  {certification.credentialUrl ? (
+                    <a className="link w-fit text-small" href={certification.credentialUrl}>
+                      Verify credential
+                    </a>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      ) : null}
+
+      {isSectionAvailable("learning") ? (
+        <Section id="learning" title={learningFocus.heading} className={SECTION_RULE}>
+          <TagList
+            items={learningFocus.topics.map((topic) => topic.label)}
+            label="Topics currently being learned"
+          />
         </Section>
       ) : null}
 
@@ -246,131 +369,6 @@ export default function HomePage() {
         </Section>
       ) : null}
 
-      {isSectionAvailable("projects") ? (
-        <Section id="projects" title="Projects" className={SECTION_RULE}>
-          <ul className="flex flex-col gap-section">
-            {projects.map((project) => (
-              <li key={project.slug} className="flex flex-col gap-rhythm">
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-heading">{project.name}</h3>
-                  <p className={META}>
-                    {metaLine(
-                      project.role,
-                      project.period ? formatPeriod(project.period) : null,
-                      project.lifecycle,
-                    )}
-                  </p>
-                  <p className="max-w-measure text-lede text-ink-muted">{project.summary}</p>
-                  <TagList items={project.stack} label={`${project.name} technologies`} />
-                </div>
-
-                {project.highlights && project.highlights.length > 0 ? (
-                  <ul className={BULLETS}>
-                    {project.highlights.map((highlight) => (
-                      <li key={highlight}>{highlight}</li>
-                    ))}
-                  </ul>
-                ) : null}
-
-                {project.media?.map((media) => (
-                  <figure key={media.src} className="flex flex-col gap-2">
-                    <Image
-                      src={media.src}
-                      alt={media.alt}
-                      width={media.width}
-                      height={media.height}
-                      className="h-auto w-full rounded-panel border border-line"
-                    />
-                    {media.caption ? (
-                      <figcaption className={META}>{media.caption}</figcaption>
-                    ) : null}
-                  </figure>
-                ))}
-
-                {project.caseStudy ? (
-                  <div className="flex flex-col gap-rhythm">
-                    {getCaseStudyNarrative(project.caseStudy).map((narrative) => (
-                      <div key={narrative.id} className="flex max-w-measure flex-col gap-2">
-                        <h4 className="text-subheading">{narrative.heading}</h4>
-                        {narrative.paragraphs.map((paragraph, index) => (
-                          <p key={index}>{paragraph}</p>
-                        ))}
-                      </div>
-                    ))}
-
-                    {project.caseStudy.challenges &&
-                    project.caseStudy.challenges.length > 0 ? (
-                      <div className="flex flex-col gap-3">
-                        <h4 className="text-subheading">Engineering challenges</h4>
-                        <ul className="flex flex-col gap-4">
-                          {project.caseStudy.challenges.map((challenge) => (
-                            <li
-                              key={challenge.id}
-                              className="flex max-w-measure flex-col gap-1 border-l border-line pl-4"
-                            >
-                              <p>{challenge.challenge}</p>
-                              <p className="text-small text-ink-muted">
-                                {challenge.resolution}
-                              </p>
-                              {challenge.outcome ? (
-                                <p className="text-small text-ink-muted">
-                                  {challenge.outcome}
-                                </p>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-
-                    {project.caseStudy.decisions &&
-                    project.caseStudy.decisions.length > 0 ? (
-                      <div className="flex flex-col gap-3">
-                        <h4 className="text-subheading">Technical decisions</h4>
-                        <ul className="flex flex-col gap-4">
-                          {project.caseStudy.decisions.map((decision) => (
-                            <li
-                              key={decision.id}
-                              className="flex max-w-measure flex-col gap-1 border-l border-line pl-4"
-                            >
-                              <p>{decision.decision}</p>
-                              <p className="text-small text-ink-muted">{decision.rationale}</p>
-                              {decision.alternatives &&
-                              decision.alternatives.length > 0 ? (
-                                <p className={META}>
-                                  Alternatives: {decision.alternatives.join(", ")}
-                                </p>
-                              ) : null}
-                              {decision.tradeoffs && decision.tradeoffs.length > 0 ? (
-                                <p className={META}>
-                                  Trade-offs: {decision.tradeoffs.join(", ")}
-                                </p>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {project.links && project.links.length > 0 ? (
-                  <ul className="flex flex-wrap gap-x-5 gap-y-2 text-small">
-                    {project.links.map((link) => (
-                      <li key={`${link.kind}-${link.href}`}>
-                        <a className="link" href={link.href}>
-                          {link.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
       {isSectionAvailable("experiments") ? (
         <Section id="experiments" title="Experiments" className={SECTION_RULE}>
           <ul className="flex flex-col gap-rhythm">
@@ -380,7 +378,10 @@ export default function HomePage() {
                 <p className={META}>{experiment.status}</p>
                 <p className="max-w-measure">{experiment.summary}</p>
                 {experiment.stack ? (
-                  <TagList items={experiment.stack} label={`${experiment.name} technologies`} />
+                  <TagList
+                    items={experiment.stack}
+                    label={`${experiment.name} technologies`}
+                  />
                 ) : null}
                 {experiment.learnings && experiment.learnings.length > 0 ? (
                   <ul className={BULLETS}>
@@ -406,42 +407,35 @@ export default function HomePage() {
         </Section>
       ) : null}
 
-      {isSectionAvailable("certifications") ? (
-        <Section id="certifications" title="Certifications" className={SECTION_RULE}>
-          <ul className="flex flex-col gap-4">
-            {certifications.map((certification) => (
-              <li key={certification.id} className="flex flex-col gap-1">
-                <p className="text-subheading">{certification.name}</p>
-                <p className={META}>
-                  {metaLine(certification.issuer, certification.issuedOn)}
-                </p>
-                {certification.credentialUrl ? (
-                  <a className="link w-fit text-small" href={certification.credentialUrl}>
-                    Verify
-                  </a>
-                ) : null}
+      {isSectionAvailable("resume") ? (
+        <Section id="resume" title="For recruiters" className={SECTION_RULE}>
+          <p className="max-w-measure text-ink-muted">
+            The document, the code, and the professional history, in one place.
+          </p>
+
+          {/*
+            Buttons rather than inline links: these are the actions a recruiter came for, and
+            each already meets the 44px target size through `ActionLink`.
+          */}
+          <ul className="flex flex-wrap gap-3">
+            {recruiterLinks.map((link, index) => (
+              <li key={link.id}>
+                <ActionLink href={link.href} emphasis={index === 0 ? "primary" : "secondary"}>
+                  {link.label}
+                </ActionLink>
               </li>
             ))}
           </ul>
         </Section>
       ) : null}
 
-      {isSectionAvailable("learning") ? (
-        <Section id="learning" title={learningFocus.heading} className={SECTION_RULE}>
-          <TagList
-            items={learningFocus.topics.map((topic) => topic.label)}
-            label="Topics currently being learned"
-          />
-        </Section>
-      ) : null}
-
       {isSectionAvailable("contact") ? (
         <Section id="contact" title="Contact" className={SECTION_RULE}>
           {hasPlaceholderLinks() ? (
-            <p className={`panel max-w-measure p-4 ${META}`}>
+            <DevelopmentNotice>
               Development only: these links are placeholders and are excluded from production
               builds.
-            </p>
+            </DevelopmentNotice>
           ) : null}
 
           <div className={PROSE}>
@@ -455,29 +449,63 @@ export default function HomePage() {
             ) : null}
           </div>
 
-          <ul className="flex flex-col gap-3">
-            {recruiterLinks.map((link) => (
-              <li key={link.id} className="text-small">
-                <a className="link" href={link.href}>
-                  {link.label}
-                </a>
-                {link.description ? (
-                  <span className="text-ink-subtle"> — {link.description}</span>
-                ) : null}
-              </li>
+          {/*
+            A description list: each channel is a labelled value, which is what a contact
+            method is. Location comes from the profile rather than the link registry, because
+            it is a fact about the developer and not somewhere to click.
+          */}
+          <dl className="flex flex-col gap-3">
+            {contactChannels.map((link) => (
+              <div key={link.id} className="flex flex-col gap-0.5">
+                <dt className={FIELD_LABEL}>{link.label}</dt>
+                <dd className="text-small">
+                  <a className="link" href={link.href}>
+                    {link.href.replace(/^mailto:/, "")}
+                  </a>
+                  {link.description ? (
+                    <span className="text-ink-subtle"> — {link.description}</span>
+                  ) : null}
+                </dd>
+              </div>
             ))}
-          </ul>
+
+            {profile.location ? (
+              <div className="flex flex-col gap-0.5">
+                <dt className={FIELD_LABEL}>Location</dt>
+                <dd className="text-small text-ink-muted">{profile.location}</dd>
+              </div>
+            ) : null}
+          </dl>
         </Section>
       ) : null}
     </Container>
   );
 }
 
-/** Joins metadata fragments with a middot, dropping anything unset. */
-function metaLine(...parts: readonly (string | null | undefined)[]): string {
-  return parts.filter(Boolean).join(" · ");
+/**
+ * Featured projects first, then the rest in authoring order.
+ *
+ * Ordering here rather than in the content layer keeps `projects.ts` a description of what
+ * exists, leaving presentation to decide what leads.
+ */
+function orderProjects() {
+  const featured = getFeaturedProjects();
+  const featuredSlugs = new Set(featured.map((project) => project.slug));
+
+  return [
+    ...featured,
+    ...getPublishedProjects().filter((project) => !featuredSlugs.has(project.slug)),
+  ];
 }
 
-function formatPeriod(period: ProjectPeriod): string {
-  return `${period.start} – ${period.end ?? "Present"}`;
+/**
+ * A development-only note marking nearby content as sample data.
+ *
+ * Present so sample entries are never visually indistinguishable from confirmed information
+ * — the condition under which placeholder content gets published by accident. Each call site
+ * is guarded by its own `hasPlaceholder…` selector, so these disappear with the data they
+ * describe.
+ */
+function DevelopmentNotice({ children }: { readonly children: ReactNode }) {
+  return <p className={`panel max-w-measure p-4 ${META}`}>{children}</p>;
 }

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="566" viewBox="0 0 800 566" role="img" aria-label="Placeholder graphic">
+  <!--
+    Development placeholder for a certificate scan.
+
+    Carries no seal, crest, signature line, border flourish, or issuing-body mark:
+    generated artwork resembling a real certificate could be mistaken for evidence
+    of a credential, which is the one thing a placeholder here must never do.
+
+    Replace by pointing the credential's `image` at a real scan.
+  -->
+  <rect width="800" height="566" fill="#f3f4f7" />
+  <rect x="8" y="8" width="784" height="550" fill="none" stroke="#dcdfe6" stroke-width="2" stroke-dasharray="12 10" />
+  <g fill="#74777f" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">
+    <text x="400" y="270" font-size="28" font-weight="600" letter-spacing="0.02em">Certificate placeholder</text>
+    <text x="400" y="310" font-size="19">Awaiting a real scan · 800 × 566</text>
+  </g>
+</svg>
