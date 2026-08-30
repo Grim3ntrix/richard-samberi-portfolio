@@ -16,15 +16,43 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 4 — Core Portfolio: **complete and approved.** Phase 5 has not been started.
+Phase 5 — Project Case Studies: **complete and approved.** Phase 6 has not been started.
 
-`src/app/page.tsx` composes the whole portfolio from the content layer, in the order a
-recruiter asks: hero, about, selected projects, technologies, experience, education,
-credentials, current learning, recruiter resources, contact. `src/app/layout.tsx` owns the
-shell — skip link, `SiteHeader`, `<main>`, `SiteFooter`. Phase 4 added three components
-(`site-header.tsx`, `site-footer.tsx`, `project-card.tsx`) and one helper module
-(`src/lib/format.ts`) for dates, periods, and enum labels. Everything is a server component;
-navigation is plain anchors, so it needs no client bundle.
+Phase 5 added the case-study route, `src/app/projects/[slug]/page.tsx`. It is fully static:
+`generateStaticParams()` emits a page only for published projects that pass `hasCaseStudy()`,
+an unlisted slug answers `notFound()`, and the project card links to the page through the
+same selector, so a card can never advertise a page that does not exist. No new dependency,
+no client component, no new component file — the page composes from the existing
+components and the content layer.
+
+One case study exists, on ItrackRepair, written strictly from that repository's own
+documentation, tests, and git history — not from recollection. Standing decisions for it:
+the repository is private, so no link is published; the public period is
+June 2026 – Present by the developer's decision, and the older repository history is never
+exposed as a professional start date; the system is described as ongoing development, never
+deployed; it is positioned as a repair-shop management system for repair shops generally,
+not one device category; "defect" is the canonical domain term, glossed once as "one line
+of repair work" and never renamed to "fault"; and the only numbers claimed are ten modules
+and 51 test classes. No users, adoption, performance, or deployment figures exist to claim,
+and none are invented. The other projects carry no case study, because nothing was
+confirmed for them.
+
+The case study was refined twice on the developer's instruction after the first draft:
+once for scannability (short challenge headings, an outcome on each challenge, condensed
+implementation), then to remove em dashes and simplify vocabulary — em dashes read as
+AI-generated to the developer, and so does hard vocabulary. The ItrackRepair `role` line
+lost its em dash with the developer's knowledge; em dashes still exist in older approved
+content (hero copy, the other two role lines, `<title>` separators) and removing them is a
+separate decision, not an oversight.
+
+Phase 4 — Core Portfolio: complete. `src/app/page.tsx` composes the whole portfolio from
+the content layer, in the order a recruiter asks: hero, about, selected projects,
+technologies, experience, education, credentials, current learning, recruiter resources,
+contact. `src/app/layout.tsx` owns the shell — skip link, `SiteHeader`, `<main>`,
+`SiteFooter`. Phase 4 added three components (`site-header.tsx`, `site-footer.tsx`,
+`project-card.tsx`) and one helper module (`src/lib/format.ts`) for dates, periods, and
+enum labels. Everything is a server component; navigation is plain anchors, so it needs no
+client bundle.
 
 The content written this phase is real, from facts the developer supplied: three roles in
 `experience.ts`, one degree in `education.ts`, three credentials in `certifications.ts`, four
@@ -68,8 +96,7 @@ the production HTML. The guard in `src/content/index.ts` is now an explicit opt-
 Phase 4 extended the same guard to sample projects, unverifiable credentials, stand-in
 screenshots, and the unconfirmed education institution.
 
-Still not built: per-project case-study routes (Phase 5), any AI experiment (Phase 6), and
-deployment configuration (Phase 9).
+Still not built: any AI experiment (Phase 6) and deployment configuration (Phase 9).
 
 ## Local toolchain
 

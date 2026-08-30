@@ -280,8 +280,15 @@ export function getCaseStudyNarrative(
   });
 }
 
-/** True when a project carries any case-study content worth its own page. */
-export function hasCaseStudy(project: PublishedProject): boolean {
+/**
+ * True when a project carries any case-study content worth its own page.
+ *
+ * A type guard, so the caller that branches on it — the case-study route — holds a narrowed
+ * project whose `caseStudy` is defined, without re-deriving the check.
+ */
+export function hasCaseStudy(
+  project: PublishedProject,
+): project is PublishedProject & { readonly caseStudy: CaseStudy } {
   const caseStudy = project.caseStudy;
   if (!caseStudy) return false;
   return (

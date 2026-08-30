@@ -291,6 +291,48 @@ Content decisions worth knowing later:
   hosted copy with the number removed, a gated document, or accepting the exposure. Recorded
   under "Missing information" so it is decided when the real resume is supplied.
 
+## Project case studies — confirmed in Phase 5
+
+The route is `src/app/projects/[slug]/page.tsx`, fully static: `generateStaticParams()`
+emits pages only for published projects that pass `hasCaseStudy()`, an unlisted slug
+answers `notFound()`, and `ProjectCard` links through the same selector — one place decides
+both, so a card can never link to a page that does not exist. No new dependency, no client
+component, no new component file.
+
+One case study exists: ItrackRepair. It was written from the actual repository at
+`C:\laragon\www\itrack-repair` — its `.claude/` documentation, its 51 PHPUnit test classes,
+and its git history — not from the developer's recollection. Decisions recorded for it:
+
+- **The repository is private** (verified: an unauthenticated fetch returns 404), so no
+  repository link is published. Re-check visibility before ever adding one.
+- **The public period is June 2026 – Present**, the developer's explicit decision. The
+  repository's own history starts 2025-12; that is development history and is deliberately
+  not exposed as a professional start date.
+- **The system is ongoing development, not deployed.** The case study claims no users,
+  shops, adoption, uptime, or performance figures — none exist to claim.
+- **Positioning is universal**: a repair-shop management system for any serious repair
+  shop, not cellphone-only. The repository's configurable repair-shop types support this.
+- **"Defect" is the canonical domain term**, glossed exactly once as "one line of repair
+  work". Never renamed to "fault".
+- **The only statistics are ten modules and 51 test classes**, both verifiable. Raw file
+  and commit counts were deliberately left out.
+- Excluded by the developer's ruling: an accessor-shadowing lesson (implementation-specific
+  distraction). Included in condensed form: the real-MySQL test-database trade-off.
+- Decision rationales are presented as observed trade-offs from the implementation, never
+  as claimed original motivations.
+
+The content was refined twice on the developer's instruction after the first draft: first
+for scannability (short challenge headings, an outcome on each challenge, implementation
+condensed), then to remove em dashes and simplify vocabulary, cutting the case study to
+roughly 1,000 words. Em dashes read as AI-generated to the developer, and so does hard
+vocabulary; the ItrackRepair `role` line lost its em dash with the developer's knowledge.
+Em dashes remain in older approved content — the hero copy, the other two projects' role
+lines, and the `<title>` separators — and removing them is a separate decision.
+
+Phase 5 verified over the built HTML: the route generates exactly one page
+(`/projects/itrack-repair`), the card link renders once, zero placeholder tokens reach
+production, and lint, typecheck, build, and the contrast check all pass.
+
 ## Missing information
 
 Required before the corresponding content can be written. Do not invent values — ask.
@@ -320,8 +362,10 @@ the data rather than invented, and keeps the entry out of production until it la
       production, so those cards ship as text.
 - [ ] The real name of the point-of-sale work, plus a summary, role, stack, and period. It is
       the one project entry still carrying `placeholder: true` and is dev-only.
-- [ ] Repository or live-demo links for any project, and per-project case-study details: scope,
-      timeline, verifiable outcomes. No project currently has a `links` array or a `caseStudy`.
+- [ ] Repository or live-demo links for any project. ItrackRepair now carries a case study
+      but no repository link, because the repository is private (see the Phase 5 section);
+      the other projects have neither a `links` array nor a `caseStudy`, because nothing
+      was confirmed for them.
 
 Still empty, because a placeholder would be a false claim rather than a stand-in:
 
@@ -379,6 +423,7 @@ Each appears automatically once its target has real content — which is the
 
 Four projects are `published` in `src/content/projects.ts`; the point-of-sale entry carries
 `placeholder: true` and is dev-only, so production renders three. `ItrackRepair` and
-`RFID School Attendance` are featured and lead the grid. The memorial-management work is
-described as maintenance and enhancement of an **existing** system, never as ownership. The
-point-of-sale entry still needs its confirmed real name.
+`RFID School Attendance` are featured and lead the grid. ItrackRepair carries the one case
+study, so its card is the only one that links to a detail page. The memorial-management work
+is described as maintenance and enhancement of an **existing** system, never as ownership.
+The point-of-sale entry still needs its confirmed real name.

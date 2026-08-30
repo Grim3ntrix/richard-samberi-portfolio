@@ -2,7 +2,7 @@
 
 Source code for my personal developer portfolio.
 
-**Status: Phase 4 — Core Portfolio** (complete)
+**Status: Phase 5 — Project Case Studies** (complete)
 
 ## Overview
 
@@ -32,7 +32,12 @@ No phone number is listed, by choice rather than omission: email carries any gen
 and a number published in the page source attracts cold calls and SMS spam.
 
 The engineering journey and experiments sections hold no entries and so do not render at all.
-A per-project case-study route does not exist yet — it is Phase 5.
+
+One case-study route now exists. `/projects/itrack-repair` is generated statically from the
+one project whose case study is written, its card links to it, and the case study is built
+strictly from that repository's own documentation, tests, and git history: it claims no
+users, adoption, or deployment, because none exist, and it links to no repository, because
+the repository is private.
 
 ## Stack
 
@@ -144,6 +149,8 @@ src/
     fonts.ts           self-hosted typeface exposed as a CSS variable
     layout.tsx         app shell; skip link, header, main landmark, footer
     page.tsx           the portfolio page; composes every section
+    projects/
+      [slug]/page.tsx  per-project case study (static; only projects carrying a case study)
   components/
     index.ts           barrel for the components
     container.tsx      page width and gutters
@@ -197,8 +204,8 @@ Phase 1 — Application scaffold     done
 Phase 2 — Content architecture     done (refinement 01 applied)
 Phase 3 — Design system            done (refinement 01 applied)
 Phase 4 — Core portfolio           done
-Phase 5 — Project case studies     ← next
-Phase 6 — AI experiment
+Phase 5 — Project case studies     done
+Phase 6 — AI experiment            ← next
 Phase 7 — UX / recruiter review
 Phase 8 — SEO / accessibility / performance
 Phase 9 — Deployment
