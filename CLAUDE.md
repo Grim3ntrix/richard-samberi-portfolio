@@ -19,13 +19,27 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 Phase 5 — Project Case Studies: **complete and approved.** Phase 6 has not been started.
 
 Phase 5 added the case-study route, `src/app/projects/[slug]/page.tsx`. It is fully static:
-`generateStaticParams()` emits a page only for published projects that pass `hasCaseStudy()`,
-an unlisted slug answers `notFound()`, and the project card links to the page through the
-same selector, so a card can never advertise a page that does not exist. No new dependency,
+`generateStaticParams()` emits a page only for published projects that pass
+`hasProjectDetail()` (a recruiter-first showcase, a deep case study, or both), an unlisted
+slug answers `notFound()`, and the project card links to the page through the same
+selector, so a card can never advertise a page that does not exist. No new dependency,
 no client component, no new component file — the page composes from the existing
 components and the content layer.
 
-One case study exists, on ItrackRepair, written strictly from that repository's own
+The showcase remediation (tasks/phase-05-showcase-remediation.md) rebuilt that page from a
+long case study into a recruiter-first **project showcase**. The content layer gained two
+types, `ProjectShowcase` (problem, engineering highlights, outcome) and `EngineeringHighlight`
+(title, summary, optional detail — progressive disclosure by typography, not by widgets),
+attached to a project as `showcase` alongside `caseStudy`. The page answers a recruiter's
+questions in order: identity, role on its own line at reading size, visual output (primary
+screenshot plus a two-up gallery), the problem, what was built, engineering highlights,
+where it stands, technologies — then the remaining case-study narrative closes the page
+under a "Technical detail" heading behind a rule. The case study's problem, challenges, and
+outcome moved into the showcase rather than duplicating; its context, approach,
+architecture, implementation, decisions, testing, and lessons remain as the depth layer.
+Still no client component, no new dependency, no new component file.
+
+One project carries a detail page, ItrackRepair, written strictly from that repository's own
 documentation, tests, and git history — not from recollection. Standing decisions for it:
 the repository is private, so no link is published; the public period is
 June 2026 – Present by the developer's decision, and the older repository history is never
@@ -34,7 +48,7 @@ deployed; it is positioned as a repair-shop management system for repair shops g
 not one device category; "defect" is the canonical domain term, glossed once as "one line
 of repair work" and never renamed to "fault"; and the only numbers claimed are ten modules
 and 51 test classes. No users, adoption, performance, or deployment figures exist to claim,
-and none are invented. The other projects carry no case study, because nothing was
+and none are invented. The other projects carry no detail page, because nothing was
 confirmed for them.
 
 The case study was refined twice on the developer's instruction after the first draft:
@@ -42,8 +56,11 @@ once for scannability (short challenge headings, an outcome on each challenge, c
 implementation), then to remove em dashes and simplify vocabulary — em dashes read as
 AI-generated to the developer, and so does hard vocabulary. The ItrackRepair `role` line
 lost its em dash with the developer's knowledge; em dashes still exist in older approved
-content (hero copy, the other two role lines, `<title>` separators) and removing them is a
-separate decision, not an oversight.
+content (hero copy, the other two role lines, `<title>` separators, the placeholder-media
+caption) and removing them is a separate decision, not an oversight. The showcase
+remediation carried the same rules forward: no em dashes and no hard vocabulary in any
+new copy, and the showcase's five engineering highlights compress the three former
+challenges plus the modular-monolith and testing themes.
 
 Phase 4 — Core Portfolio: complete. `src/app/page.tsx` composes the whole portfolio from
 the content layer, in the order a recruiter asks: hero, about, selected projects,

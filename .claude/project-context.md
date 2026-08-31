@@ -291,17 +291,45 @@ Content decisions worth knowing later:
   hosted copy with the number removed, a gated document, or accepting the exposure. Recorded
   under "Missing information" so it is decided when the real resume is supplied.
 
-## Project case studies — confirmed in Phase 5
+## Project case studies — confirmed in Phase 5, showcase remediation applied
 
 The route is `src/app/projects/[slug]/page.tsx`, fully static: `generateStaticParams()`
-emits pages only for published projects that pass `hasCaseStudy()`, an unlisted slug
-answers `notFound()`, and `ProjectCard` links through the same selector — one place decides
-both, so a card can never link to a page that does not exist. No new dependency, no client
-component, no new component file.
+emits pages only for published projects that pass `hasProjectDetail()` — a `showcase`, a
+`caseStudy`, or both — an unlisted slug answers `notFound()`, and `ProjectCard` links
+through the same selector ("View project"), so a card can never link to a page that does
+not exist. No new dependency, no client component, no new component file.
 
-One case study exists: ItrackRepair. It was written from the actual repository at
-`C:\laragon\www\itrack-repair` — its `.claude/` documentation, its 51 PHPUnit test classes,
-and its git history — not from the developer's recollection. Decisions recorded for it:
+A remediation pass (tasks/phase-05-showcase-remediation.md, applied after the Phase 5
+commit) reframed the page from a long technical case study into a recruiter-first
+**project showcase**:
+
+- The content model gained `ProjectShowcase` (problem, highlights, outcome) and
+  `EngineeringHighlight` (title, summary, optional `detail`). A highlight carries its
+  depth in `detail` set smaller and muted under the summary, which is progressive
+  disclosure through typography — no interactive widget, no client JavaScript.
+- Page order answers a recruiter's questions in sequence: identity (name, period,
+  lifecycle), summary, the role on its own line at reading size (it was previously buried
+  in the metadata line), visual output, the problem, what was built, engineering
+  highlights, where it stands, technologies. The remaining case-study narrative closes the
+  page under a "Technical detail" heading behind a rule, so depth is disclosed by
+  position rather than dominating the first screen.
+- Media got a real slot hierarchy: a primary screenshot at the column width plus a two-up
+  gallery grid (`sm` and up). Two additional stand-in media entries exercise the gallery
+  in development; production strips all three, and the page is composed to stand without
+  media until real captures exist.
+- The case study's problem, challenges, and outcome moved into the showcase rather than
+  being duplicated. The former three challenges became three of the five engineering
+  highlights; the other two compress the modular-monolith architecture and the
+  MySQL-backed testing story. Context, approach, architecture, implementation, decisions,
+  testing, and lessons remain in `caseStudy` as the depth layer.
+- The "RESTful API design" card highlight was reworded to "A normalised MySQL schema
+  behind a modular Laravel backend": the case study's own Inertia-over-SPA decision says
+  controllers return pages, not JSON, so the old wording overstated the system.
+
+One project carries a detail page: ItrackRepair. It was written from the actual repository
+at `C:\laragon\www\itrack-repair` — its `.claude/` documentation, its 51 PHPUnit test
+classes, and its git history — not from the developer's recollection. Decisions recorded
+for it:
 
 - **The repository is private** (verified: an unauthenticated fetch returns 404), so no
   repository link is published. Re-check visibility before ever adding one.
@@ -331,7 +359,10 @@ lines, and the `<title>` separators — and removing them is a separate decision
 
 Phase 5 verified over the built HTML: the route generates exactly one page
 (`/projects/itrack-repair`), the card link renders once, zero placeholder tokens reach
-production, and lint, typecheck, build, and the contrast check all pass.
+production, and lint, typecheck, build, and the contrast check all pass. The showcase
+remediation re-verified the same list: one page generated, zero occurrences of
+`placeholder`, `project.svg`, `example.invalid`, or any external URL in the built project
+HTML, the card link reads "View project" once on the home page, and all four checks pass.
 
 ## Missing information
 

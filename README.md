@@ -33,11 +33,14 @@ and a number published in the page source attracts cold calls and SMS spam.
 
 The engineering journey and experiments sections hold no entries and so do not render at all.
 
-One case-study route now exists. `/projects/itrack-repair` is generated statically from the
-one project whose case study is written, its card links to it, and the case study is built
-strictly from that repository's own documentation, tests, and git history: it claims no
-users, adoption, or deployment, because none exist, and it links to no repository, because
-the repository is private.
+One project route now exists. `/projects/itrack-repair` is generated statically from the
+one project whose detail content is written, and its card links to it. The page opens as a
+recruiter-first showcase — the role, the visual output, the problem, what was built, the
+strongest engineering highlights, and an honest account of where the project stands — with
+the full technical case study beneath it for readers who want the depth. Both layers are
+built strictly from that repository's own documentation, tests, and git history: they claim
+no users, adoption, or deployment, because none exist, and they link to no repository,
+because the repository is private.
 
 ## Stack
 
@@ -58,11 +61,12 @@ Content is plain typed TypeScript under `src/content/`, read through a single en
 (`@/content`). No MDX, CMS, or database: the site is static-first and the content is small
 enough that types and selectors do the work a CMS would.
 
-The model covers professional identity, about, skills, projects with optional case studies,
-experience, education, engineering journey, experiments, certifications, current learning,
-and contact. A case study is all-optional — context, problem, approach, architecture,
-implementation, challenges, decisions, testing, outcome, lessons — so a project states only
-what it can evidence and stays concise otherwise.
+The model covers professional identity, about, skills, projects with optional showcases and
+case studies, experience, education, engineering journey, experiments, certifications,
+current learning, and contact. A showcase is the recruiter-first layer — problem,
+engineering highlights, outcome — and a case study is the all-optional depth beneath it
+(context, approach, architecture, implementation, challenges, decisions, testing, lessons),
+so a project states only what it can evidence and stays concise otherwise.
 
 Three rules are enforced by the types and selectors rather than by convention:
 
@@ -150,7 +154,7 @@ src/
     layout.tsx         app shell; skip link, header, main landmark, footer
     page.tsx           the portfolio page; composes every section
     projects/
-      [slug]/page.tsx  per-project case study (static; only projects carrying a case study)
+      [slug]/page.tsx  per-project showcase and case study (static; gated on detail content)
   components/
     index.ts           barrel for the components
     container.tsx      page width and gutters

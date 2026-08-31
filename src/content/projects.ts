@@ -12,11 +12,13 @@ import type { Project, PublishedProject } from "./types";
  *
  * - No `links`. No repository or demo URL has been supplied, and inventing one sends a
  *   recruiter to a 404 with the developer's name attached.
- * - One `caseStudy`, on ItrackRepair, written from that repository's documentation, tests,
- *   and git history — every claim traces to documented behaviour, and none of it claims
- *   users, adoption, or deployment, because none exist. The other entries carry no case
- *   study: nothing has been confirmed for them, and a card that tries to be a case study is
- *   the failure mode this content model was shaped to avoid.
+ * - One `showcase` and one `caseStudy`, both on ItrackRepair. The showcase is the
+ *   recruiter-first layer — the problem, the strongest engineering highlights, and an honest
+ *   outcome — written from that repository's documentation, tests, and git history. The case
+ *   study is the deep narrative beneath it. Every claim in both traces to documented
+ *   behaviour, and none of it claims users, adoption, or deployment, because none exist. The
+ *   other entries carry neither: nothing has been confirmed for them, and a card that tries
+ *   to be a case study is the failure mode this content model was shaped to avoid.
  * - No outcome claims in `highlights` — they describe what was built, not what it achieved.
  *
  * The POS entry is flagged `placeholder: true`, so it renders in development and is dropped
@@ -45,31 +47,138 @@ export const projects: readonly Project[] = [
     type: "web-application",
     lifecycle: "in-development",
     period: { start: "2026-06", end: null },
-    role: "Sole developer: architecture, backend, front end, and database design",
+    role: "Sole developer: architecture, backend, front end, database design, and testing",
     summary:
       "A repair and inventory management system for tracking jobs from intake through " +
       "completion, with the stock, customer, and payment records that surround them.",
     stack: ["Laravel", "PHP", "React", "Inertia.js", "Tailwind CSS", "MySQL"],
     highlights: [
-      "Repair workflow from intake to completion",
+      "Repair workflow from intake to completion, with computed warranty dates",
       "Inventory and customer management",
       "Payments, refunds, and reporting",
-      "RESTful API design over a normalised MySQL schema",
+      "A normalised MySQL schema behind a modular Laravel backend",
       "Testing, refactoring, and performance work as the system grows",
     ],
+    /*
+     * The primary screenshot plus gallery slots. All are development placeholders, so
+     * production renders this page with no media section until real captures exist — the
+     * same rule the cards follow. The gallery entries exist to judge the showcase's image
+     * proportions and composition, not to imply captures exist.
+     */
     media: [
       {
         ...PLACEHOLDER_SCREENSHOT,
-        alt: "Placeholder graphic standing in for an ItrackRepair screenshot, which has not been captured yet",
+        alt: "Placeholder graphic standing in for the primary ItrackRepair screenshot, which has not been captured yet",
+        caption: "Development placeholder — awaiting a real screenshot.",
+      },
+      {
+        ...PLACEHOLDER_SCREENSHOT,
+        alt: "Placeholder graphic standing in for a second ItrackRepair screenshot, which has not been captured yet",
+        caption: "Development placeholder — awaiting a real screenshot.",
+      },
+      {
+        ...PLACEHOLDER_SCREENSHOT,
+        alt: "Placeholder graphic standing in for a third ItrackRepair screenshot, which has not been captured yet",
         caption: "Development placeholder — awaiting a real screenshot.",
       },
     ],
     /*
-     * Written from the ItrackRepair repository's documentation, tests, and git history.
-     * Every claim traces to documented behaviour or an explicit developer decision: the
-     * system is ongoing development, not deployed; the repository is private, so no link;
-     * the public period is June 2026 – Present by the developer's decision. No users,
-     * shops, adoption, or performance figures exist to claim.
+     * The recruiter-first layer. A reader should get the problem, the strongest engineering,
+     * and the honest status within a minute of scanning; the case study below is the depth
+     * for readers who keep going. Written from the ItrackRepair repository's documentation,
+     * tests, and git history. Every claim traces to documented behaviour or an explicit
+     * developer decision: the system is ongoing development, not deployed; the repository is
+     * private, so no link; the public period is June 2026 – Present by the developer's
+     * decision. No users, shops, adoption, or performance figures exist to claim.
+     */
+    showcase: {
+      problem: [
+        "In a repair shop, money and stock move at different times. Parts are pulled from " +
+          "stock before a job is paid for, refunds happen after parts are already " +
+          "installed, and damaged or missing parts can end up with no one responsible for " +
+          "them.",
+        "When those events live in separate records, the numbers drift: profit is estimated " +
+          "at intake and never corrected, and reported money stops matching actual money. " +
+          "ItrackRepair connects them in one system.",
+      ],
+      highlights: [
+        {
+          id: "single-source-money",
+          title: "One owner for every money calculation",
+          summary:
+            "Profit, outstanding balance, and payment status are each computed by a single " +
+            "owning service, so two screens can never show different answers for the same " +
+            "repair.",
+          detail:
+            "Earlier code paths computed the same amounts independently and disagreed. A " +
+            "refactor gave each quantity exactly one owner (intake financials, realized " +
+            "profit, payment-status derivation), with rules such as \"only a fully " +
+            "refunded repair may report negative profit\" written down and pinned by a " +
+            "dedicated test suite.",
+        },
+        {
+          id: "explicit-cost-resolution",
+          title: "Refunds cannot strand parts cost",
+          summary:
+            "A refund does not undo parts already installed. Each part's cost is resolved " +
+            "per defect: returned to stock, written off as a loss charged to the shop or a " +
+            "technician, or recorded manually.",
+          detail:
+            "Cost resolution is its own domain with a derived status that tracks progress. " +
+            "Deleting a repair deliberately does not restore stock: recovering parts is an " +
+            "explicit workflow, never a side effect.",
+        },
+        {
+          id: "protected-liability-payments",
+          title: "A technician's debt cannot be double-paid",
+          summary:
+            "Paying down a technician's debt re-reads it under a row lock and rejects zero, " +
+            "negative, and overpaying amounts inside the transaction.",
+          detail:
+            "A payment submitted twice with the same idempotency key returns the existing " +
+            "payment instead of writing a second one, so a double click or a retried " +
+            "request cannot overpay the debt.",
+        },
+        {
+          id: "modular-monolith",
+          title: "A modular monolith with real boundaries",
+          summary:
+            "Ten Laravel modules in one codebase. Controllers handle HTTP only, services " +
+            "own the business rules, and observers handle model side effects such as " +
+            "identity generation and stock movement.",
+          detail:
+            "Cross-module writes are kept narrow: Repair is the only module that writes " +
+            "into Inventory, and only through Inventory's own stock service.",
+        },
+        {
+          id: "tested-against-mysql",
+          title: "The money code is pinned by tests",
+          summary:
+            "51 PHPUnit test classes run against a real MySQL database, the engine the " +
+            "system actually targets, because the queries use MySQL-specific SQL.",
+          detail:
+            "Dedicated suites cover realized profit, cost resolution, inventory recovery, " +
+            "technician liability payments and voids, payment-status derivation, and the " +
+            "stock service. Money math lives only in services and model accessors, never in " +
+            "controllers or components, so every formula has one home a test can call " +
+            "directly.",
+        },
+      ],
+      outcome: [
+        "An actively developed system connecting repair operations, inventory, payments, " +
+          "refunds, recovery, warranty, and financial workflows in one application. The " +
+          "full lifecycle is implemented and under test: a repair can be tracked from " +
+          "intake through parts consumption, payment, refund, loss, recovery, technician " +
+          "liability, and warranty, with money computed at each step rather than typed in.",
+        "The project is ongoing development and not deployed, so no users, shops, or " +
+          "uptime are claimed.",
+      ],
+    },
+    /*
+     * The deep narrative beneath the showcase. The problem, the engineering challenges, and
+     * the outcome live in the showcase above, so this carries what remains: the situation,
+     * the approach, how the solution is put together, the decisions behind it, how it was
+     * built, and what it taught.
      */
     caseStudy: {
       context: [
@@ -82,15 +191,8 @@ export const projects: readonly Project[] = [
           "or cost. Money is in Philippine pesos; the project is a solo effort, in " +
           "ongoing development.",
       ],
-      problem: [
-        "Small repair shops lose money in ways a notebook ledger doesn't show: parts " +
-          "pulled from stock and never tied to a job, refunds that leave the shop paying " +
-          "for parts already installed, damaged or missing parts no one is responsible " +
-          "for, and profit estimated at intake and never corrected. Reported numbers and " +
-          "actual money drift apart.",
-      ],
       approach: [
-        "The system makes each of those events an explicit, recorded transition, and " +
+        "The system makes every money-moving event an explicit, recorded transition, and " +
           "computes every money amount from those records instead of one editable " +
           "number. Its own documentation states the goal directly: keep the financial " +
           "domain single-sourced, because most regressions in a system like this are " +
@@ -127,30 +229,6 @@ export const projects: readonly Project[] = [
         "Warranty is a duration whose start and end dates are computed from the repair " +
           "date and never stored; once expired, warranty-type adjustments are refused.",
       ],
-      challenges: [
-        {
-          id: "profit-single-sourcing",
-          challenge: "Money math drifted between code paths",
-          resolution:
-            "Several code paths each computed the same money quantities, and they disagreed. A refactor gave each quantity exactly one owning service (intake financials, realized profit, payment-status derivation) and documented rules such as \"only a fully refunded repair may report negative profit\".",
-          outcome:
-            "Profit and outstanding balance now have one definition each, pinned by a dedicated test suite.",
-        },
-        {
-          id: "refund-stranded-cost",
-          challenge: "A refund strands parts cost on the repair",
-          resolution:
-            "The money comes back, but the parts are gone, so cost resolution became its own domain: three outcomes per defect (recovered to stock, lost with a responsible party, or manually resolved) with a derived status tracking progress, first refund-owned, later refactored to be repair-owned.",
-          outcome:
-            "A refunded repair can be fully resolved: every part recovered, lost, or accounted for.",
-        },
-        {
-          id: "liability-payment-replay",
-          challenge: "Duplicate submissions could overpay a technician's debt",
-          resolution:
-            "Payment recording re-reads the liability under a row lock and validates the outstanding balance against the locked row, not the caller's in-memory copy. Zero, negative, and overpaying amounts are rejected inside the transaction, and the same idempotency key replayed returns the existing payment instead of writing a second one.",
-        },
-      ],
       decisions: [
         {
           id: "modular-monolith",
@@ -185,12 +263,6 @@ export const projects: readonly Project[] = [
           "derivation, and the stock service.",
         "Money math lives only in services and model accessors, never in controllers or " +
           "components, so every formula has one home a test can call directly.",
-      ],
-      outcome: [
-        "The full lifecycle is implemented and under test: a repair can be tracked from " +
-          "intake through parts consumption, payment, refund, loss, recovery, technician " +
-          "liability, and warranty, with money computed at each step rather than typed in. " +
-          "The project is ongoing and not deployed, so no users, shops, or uptime are claimed.",
       ],
       lessons: [
         "Most regressions in a system that handles money are money regressions. " +

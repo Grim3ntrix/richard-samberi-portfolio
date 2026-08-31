@@ -41,6 +41,7 @@ import type {
   EducationEntry,
   EmploymentType,
   EngineeringChallenge,
+  EngineeringHighlight,
   Experiment,
   ExperimentStatus,
   ExperienceEntry,
@@ -57,6 +58,7 @@ import type {
   ProjectLinkKind,
   ProjectMedia,
   ProjectPeriod,
+  ProjectShowcase,
   ProjectType,
   ProfileImage,
   ProfileLink,
@@ -87,6 +89,7 @@ export type {
   EducationEntry,
   EmploymentType,
   EngineeringChallenge,
+  EngineeringHighlight,
   Experiment,
   ExperimentStatus,
   ExperienceEntry,
@@ -103,6 +106,7 @@ export type {
   ProjectLinkKind,
   ProjectMedia,
   ProjectPeriod,
+  ProjectShowcase,
   ProjectType,
   ProfileImage,
   ProfileLink,
@@ -296,6 +300,26 @@ export function hasCaseStudy(
     (caseStudy.challenges?.length ?? 0) > 0 ||
     (caseStudy.decisions?.length ?? 0) > 0
   );
+}
+
+/**
+ * True when a project has anything worth its own page: a recruiter-first showcase, a deep
+ * case study, or both.
+ *
+ * The one selector both the route and the project card read, so a card can never advertise
+ * a page that does not exist — whatever shape the detail content takes, one place decides.
+ */
+export function hasProjectDetail(project: PublishedProject): boolean {
+  const showcase = project.showcase;
+  if (showcase) {
+    return (
+      showcase.problem.length > 0 ||
+      showcase.highlights.length > 0 ||
+      showcase.outcome.length > 0 ||
+      hasCaseStudy(project)
+    );
+  }
+  return hasCaseStudy(project);
 }
 
 /* -------------------------------------------------------------------------- */

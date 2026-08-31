@@ -253,6 +253,45 @@ export interface ProjectMedia extends ImageAsset {
   readonly placeholder?: true;
 }
 
+/**
+ * One engineering highlight: the strongest version of a technical story, told at two depths.
+ *
+ * `title` and `summary` are the scannable layer — a recruiter should absorb them in a few
+ * seconds. `detail` is optional depth for the reader who keeps going, so the choice of how
+ * much to read belongs to the reader, not to the page.
+ */
+export interface EngineeringHighlight {
+  readonly id: string;
+  /** The claim in one scannable line. */
+  readonly title: string;
+  /** One or two sentences: what the work is and why it matters. */
+  readonly summary: string;
+  /** Deeper detail for a technical reader. Omit rather than pad. */
+  readonly detail?: string;
+}
+
+/**
+ * The recruiter-first presentation of a project.
+ *
+ * Answers, in order, what a reader scans for: the problem, what was built, the strongest
+ * engineering underneath, and what is actually true today. Every claim is subject to the
+ * same rule as the rest of the content layer: real values only, no invented metrics, users,
+ * or deployment claims. The deep case-study narrative, where one exists, renders after this
+ * as "Technical detail" — the showcase is the first impression, not the whole story.
+ */
+export interface ProjectShowcase {
+  /** The real problem the work addresses. One or two paragraphs, no more. */
+  readonly problem: readonly string[];
+  /** The strongest engineering stories, roughly three to five. */
+  readonly highlights: readonly EngineeringHighlight[];
+  /**
+   * What is true today. Honest status, not business results: an outcome may claim
+   * engineering facts (centralized calculations, test coverage) but never users, revenue,
+   * or deployment that do not exist.
+   */
+  readonly outcome: readonly string[];
+}
+
 /** A concrete problem hit while building, and what was done about it. */
 export interface EngineeringChallenge {
   readonly id: string;
@@ -364,6 +403,11 @@ export interface PublishedProject extends ProjectIdentity {
   readonly featured?: true;
   readonly media?: readonly ProjectMedia[];
   readonly links?: readonly ProjectLink[];
+  /**
+   * The recruiter-first presentation: problem, strongest engineering highlights, and honest
+   * outcome, readable in under a minute. See `ProjectShowcase`.
+   */
+  readonly showcase?: ProjectShowcase;
   readonly caseStudy?: CaseStudy;
   /**
    * Marks the entry as a sample used to evaluate layout rather than a described project.

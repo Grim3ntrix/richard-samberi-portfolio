@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { hasCaseStudy, type PublishedProject } from "@/content";
+import { hasProjectDetail, type PublishedProject } from "@/content";
 import { formatPeriod, metaLine, PROJECT_LIFECYCLE_LABEL } from "@/lib/format";
 
 import { TagList } from "./tag-list";
@@ -92,13 +92,13 @@ export function ProjectCard({ project, headingLevel = 3 }: ProjectCardProps) {
         />
 
         {/*
-          Only when the project has a case study, so a card never advertises a page that
+          Only when the project has a detail page, so a card never advertises a page that
           does not exist. The route generates a page for exactly these projects — the same
           selector decides both, from one place in the content layer.
         */}
-        {hasCaseStudy(project) ? (
+        {hasProjectDetail(project) ? (
           <Link className="link w-fit text-small" href={`/projects/${project.slug}`}>
-            Read the case study
+            View project
           </Link>
         ) : null}
 

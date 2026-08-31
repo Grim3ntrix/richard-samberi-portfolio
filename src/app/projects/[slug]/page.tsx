@@ -9,28 +9,32 @@ import {
   findPublishedProject,
   getCaseStudyNarrative,
   getPublishedProjects,
-  hasCaseStudy,
+  hasProjectDetail,
   type CaseStudyNarrativeId,
   type EngineeringChallenge,
+  type EngineeringHighlight,
   type TechnicalDecision,
 } from "@/content";
 import { formatPeriod, metaLine, PROJECT_LIFECYCLE_LABEL } from "@/lib/format";
 
 /**
- * A project case study.
+ * A project page, composed as a recruiter-first showcase.
  *
- * The route exists only for projects that carry case-study content — `generateStaticParams`
- * emits no page for a project without one, and the page itself answers an unlisted slug with
- * `notFound()`. A detail page that restated its own card would add a click without adding
- * anything, which is the failure mode the `hasCaseStudy` selector exists to prevent.
+ * The route exists only for projects that carry detail content — `generateStaticParams` emits
+ * no page for a project without a showcase or case study, and the page itself answers an
+ * unlisted slug with `notFound()`. A detail page that restated its own card would add a click
+ * without adding anything, which is the failure mode the `hasProjectDetail` selector exists
+ * to prevent.
  *
- * Prose sections render in the canonical order the content layer defines, with the two
- * structured sections slotted between the design narrative and the build narrative:
- * challenges and decisions read best against the architecture they shaped, before the
- * implementation account. Everything is a server component; the page is fully static.
+ * The page answers a recruiter's questions in the order they ask them: what is this, what was
+ * the developer's role, what does it look like, what problem does it solve, what was built,
+ * what is technically strong about it, and what is actually true today. The deep case-study
+ * narrative, where one exists, closes the page under "Technical detail" — depth stays one
+ * scroll away without dominating the first screen. Everything is a server component; the
+ * page is fully static.
  */
 
-/** The prose sections that precede the build narrative; challenges and decisions follow them. */
+/** The prose sections that precede the build account; challenges and decisions follow them. */
 const NARRATIVE_BEFORE_STRUCTURED: readonly CaseStudyNarrativeId[] = [
   "context",
   "problem",
@@ -40,7 +44,7 @@ const NARRATIVE_BEFORE_STRUCTURED: readonly CaseStudyNarrativeId[] = [
 
 export function generateStaticParams() {
   return getPublishedProjects()
-    .filter((project) => hasCaseStudy(project))
+    .filter((project) => hasProjectDetail(project))
     .map((project) => ({ slug: project.slug }));
 }
 
@@ -62,25 +66,28 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   const { slug } = await params;
   const project = findPublishedProject(slug);
 
-  if (!project || !hasCaseStudy(project)) notFound();
+  if (!project || !hasProjectDetail(project)) notFound();
 
+  const showcase = project.showcase;
   const caseStudy = project.caseStudy;
-  const narrative = getCaseStudyNarrative(caseStudy);
+  const narrative = caseStudy ? getCaseStudyNarrative(caseStudy) : [];
 
   /*
-   * Split the narrative at "implementation" — the start of the build account. Everything
-   * before it is the design story; challenges and decisions are slotted in between, so they
-   * read as the judgements that shaped the build rather than as an appendix. When a case
-   * study has no implementation section, they close the page instead.
+   * Split the narrative at the start of the build account. Everything before it is the design
+   * story; challenges and decisions are slotted in between, so they read as the judgements
+   * that shaped the build rather than as an appendix. When a case study has no build
+   * narrative, they close the technical detail instead.
    */
   const splitAt = narrative.findIndex(
     (section) => !NARRATIVE_BEFORE_STRUCTURED.includes(section.id),
   );
   const designNarrative = splitAt === -1 ? narrative : narrative.slice(0, splitAt);
   const buildNarrative = splitAt === -1 ? [] : narrative.slice(splitAt);
-  const challenges = caseStudy.challenges ?? [];
-  const decisions = caseStudy.decisions ?? [];
-  const [media] = project.media ?? [];
+  const challenges = caseStudy?.challenges ?? [];
+  const decisions = caseStudy?.decisions ?? [];
+
+  const [primaryMedia, ...galleryMedia] = project.media ?? [];
+  const hasPlaceholderMedia = project.media?.some((item) => item.placeholder === true) === true;
 
   return (
     <Container className="flex flex-col gap-rhythm py-section">
@@ -94,12 +101,16 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       </Link>
 
       <article className="flex flex-col gap-rhythm">
+        {/*
+          Identity. The role sits on its own line at reading size rather than in the metadata
+          line: after "what is this", "what was your part in it" is the next question a
+          recruiter asks, and it should not be the smallest text on the page.
+        */}
         <header className="flex flex-col gap-rhythm">
           <div className="flex flex-col gap-2">
             <h1 className="text-display">{project.name}</h1>
             <p className="text-meta text-ink-subtle">
               {metaLine(
-                project.role,
                 project.period ? formatPeriod(project.period) : null,
                 project.lifecycle ? PROJECT_LIFECYCLE_LABEL[project.lifecycle] : null,
               )}
@@ -107,85 +118,118 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </div>
 
           <p className="max-w-measure text-lede text-ink-muted">{project.summary}</p>
+
+          <p className="max-w-measure font-medium">{project.role}</p>
         </header>
 
-        {media?.placeholder ? (
+        {hasPlaceholderMedia ? (
           <p className="panel max-w-measure p-4 text-meta text-ink-subtle">
-            Development only: this screenshot is a stand-in and is excluded from production
+            Development only: these screenshots are stand-ins and are excluded from production
             builds.
           </p>
         ) : null}
 
-        {media ? (
+        {/*
+          Visual output. One image at the width of the page column, then any further captures
+          as a two-up gallery — the interface is the subject of this page, so media leads the
+          body. In production, where the stand-ins are stripped, the whole section yields to
+          the prose below.
+        */}
+        {primaryMedia ? (
           <figure className="flex flex-col">
             {/*
-              One image at the width of the page column. `sizes` matches the container, which
-              stops at 60rem, minus gutters — a flat 100vw would fetch the largest crop.
+              `sizes` matches the container, which stops at 60rem, minus gutters — a flat
+              100vw would fetch the largest crop.
             */}
             <Image
-              src={media.src}
-              alt={media.alt}
-              width={media.width}
-              height={media.height}
+              src={primaryMedia.src}
+              alt={primaryMedia.alt}
+              width={primaryMedia.width}
+              height={primaryMedia.height}
               sizes="(min-width: 60rem) 56rem, calc(100vw - 2 * var(--spacing-gutter))"
-              unoptimized={media.src.endsWith(".svg")}
+              unoptimized={primaryMedia.src.endsWith(".svg")}
               className="h-auto w-full rounded-panel border border-line bg-canvas"
               priority
             />
-            {media.caption ? (
+            {primaryMedia.caption ? (
               <figcaption className="pt-3 text-meta text-ink-subtle">
-                {media.caption}
+                {primaryMedia.caption}
               </figcaption>
             ) : null}
           </figure>
         ) : null}
 
-        {project.highlights && project.highlights.length > 0 ? (
-          <ul className="flex max-w-measure list-disc flex-col gap-1 pl-5 text-small text-ink-muted marker:text-ink-subtle">
-            {project.highlights.map((highlight) => (
-              <li key={highlight}>{highlight}</li>
+        {galleryMedia.length > 0 ? (
+          <ul className="grid gap-rhythm sm:grid-cols-2">
+            {galleryMedia.map((media, index) => (
+              <li key={`${media.src}-${index}`} className="flex flex-col">
+                <figure className="flex flex-col">
+                  {/*
+                    Half the column each once the grid splits, minus its share of the gutter
+                    and the gap; full width below `sm`.
+                  */}
+                  <Image
+                    src={media.src}
+                    alt={media.alt}
+                    width={media.width}
+                    height={media.height}
+                    sizes="(min-width: 60rem) 27rem, (min-width: 40rem) calc((100vw - 2 * var(--spacing-gutter) - var(--spacing-rhythm)) / 2), calc(100vw - 2 * var(--spacing-gutter))"
+                    unoptimized={media.src.endsWith(".svg")}
+                    className="h-auto w-full rounded-panel border border-line bg-canvas"
+                  />
+                  {media.caption ? (
+                    <figcaption className="pt-3 text-meta text-ink-subtle">
+                      {media.caption}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              </li>
             ))}
           </ul>
         ) : null}
 
-        {designNarrative.map((section) => (
-          <NarrativeSection key={section.id} heading={section.heading}>
-            {section.paragraphs.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-          </NarrativeSection>
-        ))}
-
-        {challenges.length > 0 ? (
-          <StructuredSection heading="Engineering challenges">
-            <div className="flex max-w-measure flex-col gap-rhythm">
-              {challenges.map((challenge) => (
-                <ChallengeItem key={challenge.id} challenge={challenge} />
+        {showcase?.problem && showcase.problem.length > 0 ? (
+          <ShowcaseSection heading="The problem">
+            <div className="flex max-w-measure flex-col gap-4">
+              {showcase.problem.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
               ))}
             </div>
-          </StructuredSection>
+          </ShowcaseSection>
         ) : null}
 
-        {decisions.length > 0 ? (
-          <StructuredSection heading="Key decisions">
+        {project.highlights && project.highlights.length > 0 ? (
+          <ShowcaseSection heading="What I built">
+            <ul className="flex max-w-measure list-disc flex-col gap-1 pl-5 text-small text-ink-muted marker:text-ink-subtle">
+              {project.highlights.map((highlight) => (
+                <li key={highlight}>{highlight}</li>
+              ))}
+            </ul>
+          </ShowcaseSection>
+        ) : null}
+
+        {showcase?.highlights && showcase.highlights.length > 0 ? (
+          <ShowcaseSection heading="Engineering highlights">
             <div className="flex max-w-measure flex-col gap-rhythm">
-              {decisions.map((decision) => (
-                <DecisionItem key={decision.id} decision={decision} />
+              {showcase.highlights.map((highlight) => (
+                <HighlightItem key={highlight.id} highlight={highlight} />
               ))}
             </div>
-          </StructuredSection>
+          </ShowcaseSection>
         ) : null}
 
-        {buildNarrative.map((section) => (
-          <NarrativeSection key={section.id} heading={section.heading}>
-            {section.paragraphs.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-          </NarrativeSection>
-        ))}
+        {showcase?.outcome && showcase.outcome.length > 0 ? (
+          <ShowcaseSection heading="Where it stands">
+            <div className="flex max-w-measure flex-col gap-4">
+              {showcase.outcome.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+          </ShowcaseSection>
+        ) : null}
 
         {project.links && project.links.length > 0 ? (
-          <ul className="flex flex-wrap gap-3 pt-rhythm">
+          <ul className="flex flex-wrap gap-3">
             {project.links.map((link) => (
               <li key={`${link.kind}-${link.href}`}>
                 <ActionLink href={link.href}>{link.label}</ActionLink>
@@ -194,32 +238,69 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </ul>
         ) : null}
 
-        <div className="flex flex-col gap-rhythm border-t border-line pt-rhythm">
+        <ShowcaseSection heading="Technologies">
           <TagList items={project.stack} label={`${project.name} technologies`} />
-        </div>
+        </ShowcaseSection>
+
+        {/*
+          The deep narrative, if there is one. A rule separates it from the showcase: above
+          it the page answers a recruiter's questions; below it is the account for a reader
+          who wants the engineering in full. Nothing is hidden behind interaction — depth is
+          disclosed by position, not by a widget.
+        */}
+        {narrative.length > 0 || challenges.length > 0 || decisions.length > 0 ? (
+          <section className="flex flex-col gap-rhythm border-t border-line pt-rhythm">
+            <div className="flex flex-col gap-2">
+              <h2 className="text-title">Technical detail</h2>
+              <p className="max-w-measure text-small text-ink-muted">
+                The full engineering account, for readers who want the depth.
+              </p>
+            </div>
+
+            {designNarrative.map((section) => (
+              <DeepSubsection key={section.id} heading={section.heading}>
+                {section.paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </DeepSubsection>
+            ))}
+
+            {challenges.length > 0 ? (
+              <DeepSubsection heading="Engineering challenges">
+                <div className="flex max-w-measure flex-col gap-rhythm">
+                  {challenges.map((challenge) => (
+                    <ChallengeItem key={challenge.id} challenge={challenge} />
+                  ))}
+                </div>
+              </DeepSubsection>
+            ) : null}
+
+            {decisions.length > 0 ? (
+              <DeepSubsection heading="Key decisions">
+                <div className="flex max-w-measure flex-col gap-rhythm">
+                  {decisions.map((decision) => (
+                    <DecisionItem key={decision.id} decision={decision} />
+                  ))}
+                </div>
+              </DeepSubsection>
+            ) : null}
+
+            {buildNarrative.map((section) => (
+              <DeepSubsection key={section.id} heading={section.heading}>
+                {section.paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </DeepSubsection>
+            ))}
+          </section>
+        ) : null}
       </article>
     </Container>
   );
 }
 
-/** A prose section: one heading and its paragraphs at the reading measure. */
-function NarrativeSection({
-  heading,
-  children,
-}: {
-  readonly heading: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-rhythm">
-      <h2 className="text-title">{heading}</h2>
-      <div className="flex max-w-measure flex-col gap-4">{children}</div>
-    </section>
-  );
-}
-
-/** A structured section: challenges or decisions, which are records rather than prose. */
-function StructuredSection({
+/** A showcase section: one `h2` and its content, answering one recruiter question. */
+function ShowcaseSection({
   heading,
   children,
 }: {
@@ -230,6 +311,40 @@ function StructuredSection({
     <section className="flex flex-col gap-rhythm">
       <h2 className="text-title">{heading}</h2>
       {children}
+    </section>
+  );
+}
+
+/**
+ * One engineering highlight. The title is the scannable layer — it is what a reader jumps
+ * between, and a heading lets a screen-reader user do the same. The summary stands at reading
+ * size; the optional detail is set smaller and muted, so the depth is there without being
+ * asked for.
+ */
+function HighlightItem({ highlight }: { readonly highlight: EngineeringHighlight }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-heading">{highlight.title}</h3>
+      <p>{highlight.summary}</p>
+      {highlight.detail ? (
+        <p className="text-small text-ink-muted">{highlight.detail}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** A subsection of the technical detail, one level below the showcase's `h2` sections. */
+function DeepSubsection({
+  heading,
+  children,
+}: {
+  readonly heading: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-rhythm">
+      <h3 className="text-heading">{heading}</h3>
+      <div className="flex max-w-measure flex-col gap-4">{children}</div>
     </section>
   );
 }
@@ -246,11 +361,9 @@ function StructuredSection({
 function ChallengeItem({ challenge }: { readonly challenge: EngineeringChallenge }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-heading">{challenge.challenge}</h3>
-      <p className="max-w-measure">{challenge.resolution}</p>
-      {challenge.outcome ? (
-        <p className="max-w-measure text-small text-ink-muted">{challenge.outcome}</p>
-      ) : null}
+      <h4 className="text-subheading">{challenge.challenge}</h4>
+      <p>{challenge.resolution}</p>
+      {challenge.outcome ? <p className="text-small text-ink-muted">{challenge.outcome}</p> : null}
     </div>
   );
 }
@@ -263,8 +376,8 @@ function ChallengeItem({ challenge }: { readonly challenge: EngineeringChallenge
 function DecisionItem({ decision }: { readonly decision: TechnicalDecision }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-heading">{decision.decision}</h3>
-      <p className="max-w-measure text-ink-muted">{decision.rationale}</p>
+      <h4 className="text-subheading">{decision.decision}</h4>
+      <p className="text-ink-muted">{decision.rationale}</p>
       {decision.alternatives && decision.alternatives.length > 0 ? (
         <div className="flex max-w-measure flex-col gap-1">
           <p className="text-small font-semibold text-ink">Alternatives considered</p>
