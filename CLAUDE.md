@@ -16,51 +16,27 @@ re-added by `next dev` — never hand-edit it, and keep it committed so the tree
 
 ## Current phase
 
-Phase 5 — Project Case Studies: **complete and approved.** Phase 6 has not been started.
+Phase 5 — Project Case Studies: **complete and approved, then its detail pages were removed
+at the developer's request on 2026-09-05.** Phase 6 has not been started.
 
-Phase 5 added the case-study route, `src/app/projects/[slug]/page.tsx`. It is fully static:
-`generateStaticParams()` emits a page only for published projects that pass
-`hasProjectDetail()` (a recruiter-first showcase, a deep case study, or both), an unlisted
-slug answers `notFound()`, and the project card links to the page through the same
-selector, so a card can never advertise a page that does not exist. No new dependency,
-no client component, no new component file — the page composes from the existing
-components and the content layer.
+Phase 5 originally added a per-project route, `src/app/projects/[slug]/page.tsx`, plus a
+showcase / case-study content model, for one project: ItrackRepair. The developer then
+removed all of it, because the system is still in development and they want to show it only
+once it is done. Removed with it: the route, the ItrackRepair entry in
+`src/content/projects.ts`, the `ProjectShowcase` / `EngineeringHighlight` / `CaseStudy` /
+`EngineeringChallenge` / `TechnicalDecision` types and the `showcase` / `caseStudy` fields,
+the case-study selectors in `src/content/index.ts` (`findPublishedProject`,
+`getCaseStudyNarrative`, `hasCaseStudy`, `hasProjectDetail`), the "View project" link in
+`ProjectCard`, and the `case-study` kind of `ProjectLinkKind`. The written content and the
+route are preserved in git history, at the commits preceding the removal — restore from
+there when the project returns. Do not rewrite the case study from memory; the standing
+content decisions for it are recorded in `.claude/project-context.md`.
 
-The showcase remediation (tasks/phase-05-showcase-remediation.md) rebuilt that page from a
-long case study into a recruiter-first **project showcase**. The content layer gained two
-types, `ProjectShowcase` (problem, engineering highlights, outcome) and `EngineeringHighlight`
-(title, summary, optional detail — progressive disclosure by typography, not by widgets),
-attached to a project as `showcase` alongside `caseStudy`. The page answers a recruiter's
-questions in order: identity, role on its own line at reading size, visual output (primary
-screenshot plus a two-up gallery), the problem, what was built, engineering highlights,
-where it stands, technologies — then the remaining case-study narrative closes the page
-under a "Technical detail" heading behind a rule. The case study's problem, challenges, and
-outcome moved into the showcase rather than duplicating; its context, approach,
-architecture, implementation, decisions, testing, and lessons remain as the depth layer.
-Still no client component, no new dependency, no new component file.
-
-One project carries a detail page, ItrackRepair, written strictly from that repository's own
-documentation, tests, and git history — not from recollection. Standing decisions for it:
-the repository is private, so no link is published; the public period is
-June 2026 – Present by the developer's decision, and the older repository history is never
-exposed as a professional start date; the system is described as ongoing development, never
-deployed; it is positioned as a repair-shop management system for repair shops generally,
-not one device category; "defect" is the canonical domain term, glossed once as "one line
-of repair work" and never renamed to "fault"; and the only numbers claimed are ten modules
-and 51 test classes. No users, adoption, performance, or deployment figures exist to claim,
-and none are invented. The other projects carry no detail page, because nothing was
-confirmed for them.
-
-The case study was refined twice on the developer's instruction after the first draft:
-once for scannability (short challenge headings, an outcome on each challenge, condensed
-implementation), then to remove em dashes and simplify vocabulary — em dashes read as
-AI-generated to the developer, and so does hard vocabulary. The ItrackRepair `role` line
-lost its em dash with the developer's knowledge; em dashes still exist in older approved
-content (hero copy, the other two role lines, `<title>` separators, the placeholder-media
-caption) and removing them is a separate decision, not an oversight. The showcase
-remediation carried the same rules forward: no em dashes and no hard vocabulary in any
-new copy, and the showcase's five engineering highlights compress the three former
-challenges plus the modular-monolith and testing themes.
+Two projects are published today: RFID School Attendance and Memorial Management, both
+developer-confirmed in scope. No project carries a detail page, a `links` array, or a
+`caseStudy`, because nothing has been confirmed for them at that depth. The point-of-sale
+sample entry was removed on 2026-09-05 when the developer cut the list to two projects;
+it returns as a real entry once its scope is confirmed.
 
 Phase 4 — Core Portfolio: complete. `src/app/page.tsx` composes the whole portfolio from
 the content layer, in the order a recruiter asks: hero, about, selected projects,
@@ -72,10 +48,11 @@ enum labels. Everything is a server component; navigation is plain anchors, so i
 client bundle.
 
 The content written this phase is real, from facts the developer supplied: three roles in
-`experience.ts`, one degree in `education.ts`, three credentials in `certifications.ts`, four
-projects in `projects.ts`. What is still unconfirmed is **flagged, not invented** —
-`placeholder: true` on the sample project, all three credentials, and every stand-in
-screenshot; `null` on the education institution and enrolment year. `getEducation()`
+`experience.ts` (two remain; the independent role was removed with ItrackRepair and the
+RFID role was restated as freelance), one degree in `education.ts`, three credentials in
+`certifications.ts`, and two projects in `projects.ts`. What is still unconfirmed is
+**flagged, not invented** — `placeholder: true` on all three credentials and every
+stand-in screenshot; `null` on the education institution and enrolment year. `getEducation()`
 substitutes a visibly bracketed `Institution [pending confirmation]` in development only, so
 the layout is evaluable without a plausible-looking school name ever existing in the data.
 
@@ -86,7 +63,7 @@ oversight. Note that a publicly hosted resume PDF exposes whatever number is pri
 regardless — that is a separate decision, recorded in `.claude/project-context.md`.
 
 `journey.ts` and `experiments.ts` are still empty on purpose. The engineering-journey facts
-are the same three roles the experience section already states, and printing them twice is the
+are the same two roles the experience section already states, and printing them twice is the
 resume duplication the phase spec warns against; no experiment has been built yet.
 
 The visual foundation lives in `src/app/globals.css` as Tailwind 4 theme tokens — palette,

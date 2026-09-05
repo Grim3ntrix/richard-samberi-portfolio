@@ -7,8 +7,6 @@
  *   structurally required) or absent (when it is optional). It is never a fake value.
  * - A project can only be rendered once it carries real, developer-confirmed content;
  *   the `Project` union makes that a compile-time requirement rather than a convention.
- * - Deep case-study content is optional and partial by design: a project states only the
- *   sections it can actually evidence, and stays concise otherwise.
  * - These types describe data only. Presentation lives in the app layer.
  */
 
@@ -231,7 +229,7 @@ export interface ProjectPeriod {
   readonly end: string | null;
 }
 
-export type ProjectLinkKind = "repository" | "demo" | "case-study";
+export type ProjectLinkKind = "repository" | "demo";
 
 export interface ProjectLink {
   readonly kind: ProjectLinkKind;
@@ -251,116 +249,6 @@ export interface ProjectMedia extends ImageAsset {
   readonly caption?: string;
   /** Marks the image as a stand-in awaiting a real capture. */
   readonly placeholder?: true;
-}
-
-/**
- * One engineering highlight: the strongest version of a technical story, told at two depths.
- *
- * `title` and `summary` are the scannable layer — a recruiter should absorb them in a few
- * seconds. `detail` is optional depth for the reader who keeps going, so the choice of how
- * much to read belongs to the reader, not to the page.
- */
-export interface EngineeringHighlight {
-  readonly id: string;
-  /** The claim in one scannable line. */
-  readonly title: string;
-  /** One or two sentences: what the work is and why it matters. */
-  readonly summary: string;
-  /** Deeper detail for a technical reader. Omit rather than pad. */
-  readonly detail?: string;
-}
-
-/**
- * The recruiter-first presentation of a project.
- *
- * Answers, in order, what a reader scans for: the problem, what was built, the strongest
- * engineering underneath, and what is actually true today. Every claim is subject to the
- * same rule as the rest of the content layer: real values only, no invented metrics, users,
- * or deployment claims. The deep case-study narrative, where one exists, renders after this
- * as "Technical detail" — the showcase is the first impression, not the whole story.
- */
-export interface ProjectShowcase {
-  /** The real problem the work addresses. One or two paragraphs, no more. */
-  readonly problem: readonly string[];
-  /** The strongest engineering stories, roughly three to five. */
-  readonly highlights: readonly EngineeringHighlight[];
-  /**
-   * What is true today. Honest status, not business results: an outcome may claim
-   * engineering facts (centralized calculations, test coverage) but never users, revenue,
-   * or deployment that do not exist.
-   */
-  readonly outcome: readonly string[];
-}
-
-/** A concrete problem hit while building, and what was done about it. */
-export interface EngineeringChallenge {
-  readonly id: string;
-  readonly challenge: string;
-  readonly resolution: string;
-  /** What measurably changed, only when it can be evidenced. */
-  readonly outcome?: string;
-}
-
-/**
- * A decision and its reasoning.
- *
- * Demonstrating engineering judgement is a primary goal of this portfolio, so a decision
- * always carries its rationale; alternatives and trade-offs are optional depth.
- */
-export interface TechnicalDecision {
-  readonly id: string;
-  readonly decision: string;
-  readonly rationale: string;
-  readonly alternatives?: readonly string[];
-  readonly tradeoffs?: readonly string[];
-}
-
-/** The prose case-study sections, in presentation order. */
-export type CaseStudyNarrativeId =
-  | "context"
-  | "problem"
-  | "approach"
-  | "architecture"
-  | "implementation"
-  | "testing"
-  | "outcome"
-  | "lessons";
-
-/**
- * A deep technical narrative attached to a project.
- *
- * Every member is optional: the model supports a full case study without demanding one, so
- * a project with only a problem and an approach is valid and renders exactly those two.
- * Prose members hold one string per paragraph; challenges and decisions are structured
- * because their shape is genuinely richer than prose.
- *
- * Rendered in a fixed order — see `getCaseStudyNarrative` — so authoring order cannot
- * change how a case study reads.
- */
-export interface CaseStudy {
-  /** The situation the work sat in: who it was for, what already existed. */
-  readonly context?: readonly string[];
-  readonly problem?: readonly string[];
-  /** How the problem was approached before any code. */
-  readonly approach?: readonly string[];
-  /** How the solution is put together. */
-  readonly architecture?: readonly string[];
-  /** How it was actually built. */
-  readonly implementation?: readonly string[];
-  readonly challenges?: readonly EngineeringChallenge[];
-  readonly decisions?: readonly TechnicalDecision[];
-  /** Testing and reliability work. */
-  readonly testing?: readonly string[];
-  /** What shipped and what it changed. No invented metrics. */
-  readonly outcome?: readonly string[];
-  readonly lessons?: readonly string[];
-}
-
-/** One prose case-study section, resolved for rendering. */
-export interface CaseStudyNarrativeSection {
-  readonly id: CaseStudyNarrativeId;
-  readonly heading: string;
-  readonly paragraphs: readonly string[];
 }
 
 interface ProjectIdentity {
@@ -403,12 +291,6 @@ export interface PublishedProject extends ProjectIdentity {
   readonly featured?: true;
   readonly media?: readonly ProjectMedia[];
   readonly links?: readonly ProjectLink[];
-  /**
-   * The recruiter-first presentation: problem, strongest engineering highlights, and honest
-   * outcome, readable in under a minute. See `ProjectShowcase`.
-   */
-  readonly showcase?: ProjectShowcase;
-  readonly caseStudy?: CaseStudy;
   /**
    * Marks the entry as a sample used to evaluate layout rather than a described project.
    *

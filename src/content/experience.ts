@@ -13,35 +13,18 @@ import type { ExperienceEntry } from "./types";
  * - The internship contributed to an **existing** system. Its summary says so, because
  *   describing assigned enhancements to someone else's codebase as ownership would overstate
  *   the work.
- * - The independent role is a personal software-development project. No external client,
- *   user count, revenue, or production deployment is claimed, because none was stated.
+ * - The RFID work was freelance and self-directed. No client list, user count, or business
+ *   outcome is claimed beyond what was stated.
  *
  * Newest first — the page renders in array order.
  */
 export const experience: readonly ExperienceEntry[] = [
   {
-    id: "irichsam-independent-php-developer",
-    role: "Independent PHP Developer",
-    organization: "iRichSam Software Development Services",
-    start: "2026-06",
-    end: null,
-    summary:
-      "Ongoing development of a full-stack repair and inventory management system, built " +
-      "as a personal software-development project.",
-    highlights: [
-      "Repair workflows, inventory, customer management, payments, and refunds",
-      "RESTful API design and normalised MySQL schema design",
-      "Reporting across repair, inventory, and payment data",
-      "Testing, debugging, refactoring, and performance optimisation",
-    ],
-    stack: ["Laravel", "PHP", "React", "Inertia.js", "Tailwind CSS", "MySQL"],
-  },
-  {
     id: "slsu-student-rfid-attendance",
-    role: "Junior Website Developer",
-    organization: "SLSU-Student",
+    role: "Freelance Website Developer",
+    organization: "Self-Employed",
     start: "2024-09",
-    end: "2024-11",
+    end: "2024-10",
     employmentType: "contract",
     location: "Sogod, Southern Leyte",
     summary:
@@ -58,14 +41,14 @@ export const experience: readonly ExperienceEntry[] = [
   {
     id: "first-le-marke-internship",
     role: "Junior Website Developer",
-    organization: "FIRST LE MARKE, RESOURCES, INC.",
+    organization: "Holy Cross Gardens / FIRST LE MARKE, RESOURCES, INC.",
     start: "2024-01",
     end: "2024-05",
     employmentType: "internship",
     location: "Sogod, Southern Leyte",
     summary:
-      "Contributed to the enhancement and maintenance of an existing Laravel-based " +
-      "memorial management and inventory system.",
+      "Contributed to the development of a Memorial Management & Inventory System " +
+      "during internship training supporting sales recording and inventory management workflows.",
     highlights: [
       "Implemented assigned enhancements to an established codebase",
       "Fixed application defects and updated business logic",

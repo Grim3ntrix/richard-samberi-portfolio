@@ -80,7 +80,7 @@ dependency was added.
 - `index.ts` — the only entry point the app imports from (`@/content`), plus selectors
 
 Sections modelled: identity, about, tech stack, experience, education, engineering journey,
-projects (with case studies), experiments, certifications, currently learning, contact.
+projects, experiments, certifications, currently learning, contact.
 
 One home per fact: `profile.ts` holds identity only, `about.ts` the longer narrative, and
 `contact.ts` owns the link registry every URL is resolved from — hero actions, contact
@@ -97,12 +97,6 @@ Five content rules are enforced by the types and selectors rather than by conven
   outcomes, and `getPublishedProjects()` excludes them. Promoting a project to
   `published` requires summary, role, and stack, so a partially evidenced case study
   fails type checking instead of shipping.
-- `CaseStudy` is an all-optional record (context, problem, approach, architecture,
-  implementation, challenges, decisions, testing, outcome, lessons), so a project states
-  only the sections it can evidence and stays concise otherwise. `getCaseStudyNarrative()`
-  returns the prose sections in one canonical order, so authoring order cannot change how a
-  case study reads. Challenges and decisions are structured records — a decision always
-  carries its rationale — because demonstrating engineering judgement is a stated goal.
 - `isSectionAvailable()` is the single source of truth for "does this section exist?". The
   page, the hero actions, and any future navigation all read it, so a call to action can
   never point at an anchor that was not rendered. Verified in development: with no
@@ -119,8 +113,9 @@ Presentation renders each section only when it has real content, so nothing appe
 empty heading or a "coming soon" placeholder. See the Phase 4 section below for what
 production renders today.
 
-Deliberately not built in Phase 2: a per-project case-study route. `findPublishedProject()`
-and `hasCaseStudy()` are already there for it; it belongs to Phase 5.
+Deliberately not built in Phase 2: a per-project case-study route. Phase 5 built it, and it
+was removed again on 2026-09-05 (see the case-studies section); when a project with
+detail content returns, the route comes back with it.
 
 ## Design system — confirmed in Phase 3, visual direction revised in refinement 01
 
@@ -260,14 +255,14 @@ Content decisions worth knowing later:
 - **Credentials render as a plain list, not as cards.** Giving them the project cards'
   surface would let three unverified credentials outrank four real projects visually.
 - **`journey.ts` and `experiments.ts` were left empty deliberately.** The engineering-journey
-  facts available are the same three roles the experience section already states, and the phase
+  facts available are the same two roles the experience section already states, and the phase
   spec explicitly warns against duplicating the resume; nothing has been built for experiments.
   Both sections have renderers ready and appear the moment either file has entries.
 - **`SectionId` gained `resume`**, for the recruiter-resources requirement. `resume` is
   distinct from `contact`: one is the document and profile links a recruiter goes looking for,
   the other is how to start a conversation.
 - **Placeholder screenshots are stripped separately from placeholder projects.** A project can
-  be real while its screenshot is not — all three confirmed projects are described from
+  be real while its screenshot is not — both confirmed projects are described from
   evidence but none has a captured screen. `getPublishedProjects()` removes stand-in media in
   production, and `ProjectCard` renders text-only without it. This was found by grepping the
   built HTML, not by reasoning: the first build shipped six references to
@@ -291,78 +286,45 @@ Content decisions worth knowing later:
   hosted copy with the number removed, a gated document, or accepting the exposure. Recorded
   under "Missing information" so it is decided when the real resume is supplied.
 
-## Project case studies — confirmed in Phase 5, showcase remediation applied
+## Project case studies — Phase 5, removed 2026-09-05 at the developer's request
 
-The route is `src/app/projects/[slug]/page.tsx`, fully static: `generateStaticParams()`
-emits pages only for published projects that pass `hasProjectDetail()` — a `showcase`, a
-`caseStudy`, or both — an unlisted slug answers `notFound()`, and `ProjectCard` links
-through the same selector ("View project"), so a card can never link to a page that does
-not exist. No new dependency, no client component, no new component file.
+Phase 5 built a per-project route (`src/app/projects/[slug]/page.tsx`) with a
+recruiter-first showcase and a case-study content model, and one detail page for
+ItrackRepair, written from that repository's own documentation, tests, and git history.
 
-A remediation pass (tasks/phase-05-showcase-remediation.md, applied after the Phase 5
-commit) reframed the page from a long technical case study into a recruiter-first
-**project showcase**:
+On 2026-09-05 the developer removed all of it: the system is still in development, and they
+want to show it only once it is done. Removed with it: the route, the ItrackRepair entry in
+`src/content/projects.ts`, the `ProjectShowcase` / `EngineeringHighlight` / `CaseStudy` /
+`EngineeringChallenge` / `TechnicalDecision` types and the `showcase` / `caseStudy` fields,
+the case-study selectors in `src/content/index.ts` (`findPublishedProject`,
+`getCaseStudyNarrative`, `hasCaseStudy`, `hasProjectDetail`), the "View project" link in
+`ProjectCard`, and the `case-study` kind of `ProjectLinkKind`.
 
-- The content model gained `ProjectShowcase` (problem, highlights, outcome) and
-  `EngineeringHighlight` (title, summary, optional `detail`). A highlight carries its
-  depth in `detail` set smaller and muted under the summary, which is progressive
-  disclosure through typography — no interactive widget, no client JavaScript.
-- Page order answers a recruiter's questions in sequence: identity (name, period,
-  lifecycle), summary, the role on its own line at reading size (it was previously buried
-  in the metadata line), visual output, the problem, what was built, engineering
-  highlights, where it stands, technologies. The remaining case-study narrative closes the
-  page under a "Technical detail" heading behind a rule, so depth is disclosed by
-  position rather than dominating the first screen.
-- Media got a real slot hierarchy: a primary screenshot at the column width plus a two-up
-  gallery grid (`sm` and up). Two additional stand-in media entries exercise the gallery
-  in development; production strips all three, and the page is composed to stand without
-  media until real captures exist.
-- The case study's problem, challenges, and outcome moved into the showcase rather than
-  being duplicated. The former three challenges became three of the five engineering
-  highlights; the other two compress the modular-monolith architecture and the
-  MySQL-backed testing story. Context, approach, architecture, implementation, decisions,
-  testing, and lessons remain in `caseStudy` as the depth layer.
-- The "RESTful API design" card highlight was reworded to "A normalised MySQL schema
-  behind a modular Laravel backend": the case study's own Inertia-over-SPA decision says
-  controllers return pages, not JSON, so the old wording overstated the system.
-
-One project carries a detail page: ItrackRepair. It was written from the actual repository
-at `C:\laragon\www\itrack-repair` — its `.claude/` documentation, its 51 PHPUnit test
-classes, and its git history — not from the developer's recollection. Decisions recorded
-for it:
+**When ItrackRepair returns**, restore from git history (the commits preceding the removal
+hold the route and the full written content) rather than rewriting from memory. The
+standing decisions that shaped the original content still apply:
 
 - **The repository is private** (verified: an unauthenticated fetch returns 404), so no
   repository link is published. Re-check visibility before ever adding one.
 - **The public period is June 2026 – Present**, the developer's explicit decision. The
   repository's own history starts 2025-12; that is development history and is deliberately
   not exposed as a professional start date.
-- **The system is ongoing development, not deployed.** The case study claims no users,
-  shops, adoption, uptime, or performance figures — none exist to claim.
+- **The system is ongoing development, not deployed** until the developer says otherwise.
+  No users, shops, adoption, uptime, or performance figures — none exist to claim.
 - **Positioning is universal**: a repair-shop management system for any serious repair
-  shop, not cellphone-only. The repository's configurable repair-shop types support this.
+  shop, not one device category. The repository's configurable repair-shop types support
+  this.
 - **"Defect" is the canonical domain term**, glossed exactly once as "one line of repair
   work". Never renamed to "fault".
-- **The only statistics are ten modules and 51 test classes**, both verifiable. Raw file
-  and commit counts were deliberately left out.
-- Excluded by the developer's ruling: an accessor-shadowing lesson (implementation-specific
-  distraction). Included in condensed form: the real-MySQL test-database trade-off.
-- Decision rationales are presented as observed trade-offs from the implementation, never
-  as claimed original motivations.
-
-The content was refined twice on the developer's instruction after the first draft: first
-for scannability (short challenge headings, an outcome on each challenge, implementation
-condensed), then to remove em dashes and simplify vocabulary, cutting the case study to
-roughly 1,000 words. Em dashes read as AI-generated to the developer, and so does hard
-vocabulary; the ItrackRepair `role` line lost its em dash with the developer's knowledge.
-Em dashes remain in older approved content — the hero copy, the other two projects' role
-lines, and the `<title>` separators — and removing them is a separate decision.
-
-Phase 5 verified over the built HTML: the route generates exactly one page
-(`/projects/itrack-repair`), the card link renders once, zero placeholder tokens reach
-production, and lint, typecheck, build, and the contrast check all pass. The showcase
-remediation re-verified the same list: one page generated, zero occurrences of
-`placeholder`, `project.svg`, `example.invalid`, or any external URL in the built project
-HTML, the card link reads "View project" once on the home page, and all four checks pass.
+- **The only statistics are ten modules and 51 test classes**, both verifiable.
+- **No em dashes and no hard vocabulary** in new copy — the developer reads both as
+  AI-generated. Em dashes still exist in older approved content (hero copy, the two
+  remaining role lines, `<title>` separators, the placeholder-media caption); removing
+  those is a separate decision.
+- Case-study decisions are presented as observed trade-offs from the implementation,
+  never as claimed original motivations. The earlier refinements — scannability pass, then
+  em-dash and vocabulary pass, roughly 1,000 words — are part of the preserved content in
+  git history and should be kept on restore.
 
 ## Missing information
 
@@ -391,17 +353,18 @@ the data rather than invented, and keeps the entry out of production until it la
       as a range rather than "Graduated 2024". `education.ts` holds `null` for both.
 - [ ] Project screenshots. All three confirmed projects use a stand-in SVG that is stripped in
       production, so those cards ship as text.
-- [ ] The real name of the point-of-sale work, plus a summary, role, stack, and period. It is
-      the one project entry still carrying `placeholder: true` and is dev-only.
-- [ ] Repository or live-demo links for any project. ItrackRepair now carries a case study
-      but no repository link, because the repository is private (see the Phase 5 section);
-      the other projects have neither a `links` array nor a `caseStudy`, because nothing
-      was confirmed for them.
+- [ ] The real name of the point-of-sale work, plus a summary, role, stack, and period — if
+      it should be shown at all. Its dev-only sample entry was deleted on 2026-09-05 when the
+      developer cut the list to two projects; it comes back as a real entry only once its
+      scope is confirmed.
+- [ ] Repository or live-demo links for any project. No project has a `links` array,
+      because nothing was confirmed for them. (ItrackRepair's removal is separate — see
+      the case-studies section; it returns once the system is complete.)
 
 Still empty, because a placeholder would be a false claim rather than a stand-in:
 
 - [ ] Engineering journey — the dated milestones that show how the developer got here, beyond
-      the three roles the experience section already states
+      the two roles the experience section already states
 - [ ] AI / engineering experiments — nothing has been built yet; the AI work is currently
       learning, which `learning.ts` already records
 
@@ -452,9 +415,15 @@ contact section, the recruiter-resources section, and the header's Resume link a
 Each appears automatically once its target has real content — which is the
 `isSectionAvailable()` rule doing its job, not a bug.
 
-Four projects are `published` in `src/content/projects.ts`; the point-of-sale entry carries
-`placeholder: true` and is dev-only, so production renders three. `ItrackRepair` and
-`RFID School Attendance` are featured and lead the grid. ItrackRepair carries the one case
-study, so its card is the only one that links to a detail page. The memorial-management work
+Four projects were `published` in `src/content/projects.ts` until 2026-09-05. The developer
+removed ItrackRepair (still in development, returning once complete), then the point-of-sale
+sample entry, leaving exactly two, rendered in production and development alike:
+`RFID School Attendance` (featured, leads the grid) and the memorial-management work, which
 is described as maintenance and enhancement of an **existing** system, never as ownership.
-The point-of-sale entry still needs its confirmed real name.
+
+The experience section was corrected by the developer in the same pass and now holds two
+roles: the RFID work is stated as **Freelance Website Developer, Self-Employed**
+(2024-09 → 2024-10; the project card's period matches), and the internship is
+**Junior Website Developer at Holy Cross Gardens / FIRST LE MARKE, RESOURCES, INC.**
+(2024-01 → 2024-05, matching the memorial project card). The independent iRichSam role was removed together with ItrackRepair
+and returns with it.

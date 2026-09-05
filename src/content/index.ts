@@ -9,7 +9,6 @@
  * - placeholder links are filtered out of production builds, so no fake address ships
  * - unconfirmed projects are filtered out, so nothing unverified can be rendered
  * - a call to action resolves only when its destination genuinely exists
- * - a case study renders in one canonical order, whatever order it was authored in
  */
 
 import { about } from "./about";
@@ -30,9 +29,6 @@ import type {
   AvailabilityStatus,
   CallToAction,
   CallToActionTarget,
-  CaseStudy,
-  CaseStudyNarrativeId,
-  CaseStudyNarrativeSection,
   Certification,
   Contact,
   CredentialStatus,
@@ -40,8 +36,6 @@ import type {
   DraftProject,
   EducationEntry,
   EmploymentType,
-  EngineeringChallenge,
-  EngineeringHighlight,
   Experiment,
   ExperimentStatus,
   ExperienceEntry,
@@ -58,7 +52,6 @@ import type {
   ProjectLinkKind,
   ProjectMedia,
   ProjectPeriod,
-  ProjectShowcase,
   ProjectType,
   ProfileImage,
   ProfileLink,
@@ -69,7 +62,6 @@ import type {
   SiteMeta,
   SkillGroup,
   SkillGroupId,
-  TechnicalDecision,
 } from "./types";
 
 export type {
@@ -78,9 +70,6 @@ export type {
   AvailabilityStatus,
   CallToAction,
   CallToActionTarget,
-  CaseStudy,
-  CaseStudyNarrativeId,
-  CaseStudyNarrativeSection,
   Certification,
   Contact,
   CredentialStatus,
@@ -88,8 +77,6 @@ export type {
   DraftProject,
   EducationEntry,
   EmploymentType,
-  EngineeringChallenge,
-  EngineeringHighlight,
   Experiment,
   ExperimentStatus,
   ExperienceEntry,
@@ -106,7 +93,6 @@ export type {
   ProjectLinkKind,
   ProjectMedia,
   ProjectPeriod,
-  ProjectShowcase,
   ProjectType,
   ProfileImage,
   ProfileLink,
@@ -117,7 +103,6 @@ export type {
   SiteMeta,
   SkillGroup,
   SkillGroupId,
-  TechnicalDecision,
 };
 
 export {
@@ -243,83 +228,6 @@ export function getFeaturedProjects(): readonly PublishedProject[] {
 /** Projects still awaiting developer input. Not for display. */
 export function getDraftProjects(): readonly DraftProject[] {
   return projects.filter((project): project is DraftProject => project.status === "draft");
-}
-
-export function findPublishedProject(slug: string): PublishedProject | undefined {
-  return getPublishedProjects().find((project) => project.slug === slug);
-}
-
-/* -------------------------------------------------------------------------- */
-/* Case studies                                                               */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The canonical reading order of a case study, with each section's heading.
- *
- * Defined once here so every case study reads the same way regardless of the order its
- * fields were written in, and so a new section cannot be forgotten by a renderer.
- */
-const CASE_STUDY_NARRATIVE: readonly {
-  readonly id: CaseStudyNarrativeId;
-  readonly heading: string;
-  readonly select: (caseStudy: CaseStudy) => readonly string[] | undefined;
-}[] = [
-  { id: "context", heading: "Context", select: (c) => c.context },
-  { id: "problem", heading: "Problem", select: (c) => c.problem },
-  { id: "approach", heading: "Approach", select: (c) => c.approach },
-  { id: "architecture", heading: "Architecture", select: (c) => c.architecture },
-  { id: "implementation", heading: "Implementation", select: (c) => c.implementation },
-  { id: "testing", heading: "Testing", select: (c) => c.testing },
-  { id: "outcome", heading: "Outcome", select: (c) => c.outcome },
-  { id: "lessons", heading: "Lessons learned", select: (c) => c.lessons },
-];
-
-/** The prose sections a case study actually has, in canonical order. */
-export function getCaseStudyNarrative(
-  caseStudy: CaseStudy,
-): readonly CaseStudyNarrativeSection[] {
-  return CASE_STUDY_NARRATIVE.flatMap(({ id, heading, select }) => {
-    const paragraphs = select(caseStudy);
-    return paragraphs && paragraphs.length > 0 ? [{ id, heading, paragraphs }] : [];
-  });
-}
-
-/**
- * True when a project carries any case-study content worth its own page.
- *
- * A type guard, so the caller that branches on it — the case-study route — holds a narrowed
- * project whose `caseStudy` is defined, without re-deriving the check.
- */
-export function hasCaseStudy(
-  project: PublishedProject,
-): project is PublishedProject & { readonly caseStudy: CaseStudy } {
-  const caseStudy = project.caseStudy;
-  if (!caseStudy) return false;
-  return (
-    getCaseStudyNarrative(caseStudy).length > 0 ||
-    (caseStudy.challenges?.length ?? 0) > 0 ||
-    (caseStudy.decisions?.length ?? 0) > 0
-  );
-}
-
-/**
- * True when a project has anything worth its own page: a recruiter-first showcase, a deep
- * case study, or both.
- *
- * The one selector both the route and the project card read, so a card can never advertise
- * a page that does not exist — whatever shape the detail content takes, one place decides.
- */
-export function hasProjectDetail(project: PublishedProject): boolean {
-  const showcase = project.showcase;
-  if (showcase) {
-    return (
-      showcase.problem.length > 0 ||
-      showcase.highlights.length > 0 ||
-      showcase.outcome.length > 0 ||
-      hasCaseStudy(project)
-    );
-  }
-  return hasCaseStudy(project);
 }
 
 /* -------------------------------------------------------------------------- */

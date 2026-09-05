@@ -1,7 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 
-import { hasProjectDetail, type PublishedProject } from "@/content";
+import type { PublishedProject } from "@/content";
 import { formatPeriod, metaLine, PROJECT_LIFECYCLE_LABEL } from "@/lib/format";
 
 import { TagList } from "./tag-list";
@@ -24,7 +23,6 @@ interface ProjectCardProps {
  *
  * Kept deliberately short of a case study. It carries what a recruiter scans — what the thing
  * is, what it was built with, what the developer did, and roughly when — and stops there.
- * Deep technical narrative belongs on a project's own page.
  *
  * A faint fill and an 8px radius, no border: the fill alone separates the card from the
  * canvas, which is the design system's rule for boundaries that do no structural work.
@@ -90,17 +88,6 @@ export function ProjectCard({ project, headingLevel = 3 }: ProjectCardProps) {
           label={`${project.name} technologies`}
           className="mt-auto pt-1"
         />
-
-        {/*
-          Only when the project has a detail page, so a card never advertises a page that
-          does not exist. The route generates a page for exactly these projects — the same
-          selector decides both, from one place in the content layer.
-        */}
-        {hasProjectDetail(project) ? (
-          <Link className="link w-fit text-small" href={`/projects/${project.slug}`}>
-            View project
-          </Link>
-        ) : null}
 
         {project.links && project.links.length > 0 ? (
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-small">
