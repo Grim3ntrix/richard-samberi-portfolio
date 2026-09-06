@@ -35,6 +35,6 @@ export const about: About = {
     "MySQL for data",
   ],
   direction:
-    "I'm currently focused on AI-assisted development — coding agents, AI API " +
+    "I'm currently focused on AI-assisted development - coding agents, AI API " +
     "integration, and how both fit into a real engineering workflow.",
 };

@@ -29,7 +29,16 @@ export function SiteFooter() {
           <ul className="flex flex-wrap gap-x-5 gap-y-1">
             {links.map((link) => (
               <li key={link.id}>
-                <a className="link text-small" href={link.href}>
+                {/*
+                  New tab for the same reason as `ActionLink`: these are references to
+                  open alongside, and a footer click should not lose the reader's place.
+                */}
+                <a
+                  className="link text-small"
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener"
+                >
                   {link.label}
                 </a>
               </li>

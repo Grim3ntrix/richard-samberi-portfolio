@@ -161,8 +161,13 @@ export function getPreferredChannel(): ResolvedProfileLink | undefined {
   return contact.preferredChannel ? getLink(contact.preferredChannel) : undefined;
 }
 
-/** Priority a recruiter reads in: the document first, then proof of work, then contact. */
-const RECRUITER_LINK_ORDER: readonly LinkId[] = ["resume", "github", "linkedin", "email"];
+/**
+ * Priority a recruiter reads in: the document first, then proof of work, then the
+ * professional profile. Email is deliberately absent — starting a conversation is the
+ * contact section's job, directly below this one, and repeating it here displayed the
+ * same link twice in a row. Cut on 2026-09-06.
+ */
+const RECRUITER_LINK_ORDER: readonly LinkId[] = ["resume", "github", "linkedin"];
 
 /**
  * Recruiter-oriented links — resume, code, professional profile, contact — in the order a

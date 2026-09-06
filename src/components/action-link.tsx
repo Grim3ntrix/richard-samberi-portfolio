@@ -20,6 +20,11 @@ interface ActionLinkProps {
  * a section, a mail client, an external profile. A button would announce the
  * wrong role and break open-in-new-tab.
  *
+ * External destinations (`http(s):`, `mailto:`) open in a new tab so the reader
+ * keeps their place on the page — the resume and profiles are references to
+ * open alongside, not navigations away from. Same-page section anchors
+ * (`#…`) must not, or the scroll would never happen.
+ *
  * `min-h-11` keeps the target at 44px, the WCAG 2.5.5 pointer-target size.
  */
 export function ActionLink({
@@ -28,9 +33,12 @@ export function ActionLink({
   className,
   children,
 }: ActionLinkProps) {
+  const external = !href.startsWith("#");
+
   return (
     <a
       href={href}
+      {...(external ? { target: "_blank", rel: "noopener" } : {})}
       className={cx(
         "inline-flex min-h-11 items-center justify-center rounded-control px-4 text-small font-medium",
         "transition-colors duration-(--motion-fast) ease-standard",

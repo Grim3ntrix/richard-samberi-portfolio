@@ -7,17 +7,20 @@ import type { Contact } from "./types";
  * here, so the contact section, the hero actions, and the recruiter resource list cannot
  * drift apart or apply different rules.
  *
- * The hrefs below are **placeholders**, flagged with `placeholder: true`. They use the
- * reserved `.invalid` TLD (RFC 2606), so they can never resolve to a real site or reach a
- * real person's inbox. They render in `npm run dev` so the contact section can be built and
- * designed, and `getVisibleLinks()` drops them from production builds.
+ * All channels are live as of 2026-09-06, from the developer's resume and their
+ * 2026-09-06 decisions:
  *
- * To go live: replace the href with the real value and delete the `placeholder` flag.
+ * - Email and LinkedIn are from the resume.
+ * - GitHub is the account the repository remote uses — `Grim3ntrix`, developer-confirmed.
+ * - The resume is a PDF hosted in the repo at `/resume/richard-samberi-resume.pdf` (moved to
+ *   the developer on 2026-09-06). Note the standing consequence: the PDF as supplied
+ *   carries the developer's phone number, which is therefore public and indexable through
+ *   the hosted copy. That trade-off was accepted with the hosting decision.
+ * - No phone channel, by decision rather than by omission: see `LinkId` in `types.ts`.
+ *   The number printed on the resume PDF is the resume's own decision, not the site's.
  *
  * `preferredChannel` is a structural default, not a stated preference — confirm it with the
  * developer. It resolves to nothing while the channel it names is still a placeholder.
- *
- * No phone channel, by decision rather than by omission: see `LinkId` in `types.ts`.
  */
 export const contact: Contact = {
   blurb: [
@@ -30,32 +33,28 @@ export const contact: Contact = {
       label: "Email",
       kind: "contact",
       description: "Direct enquiries.",
-      href: "mailto:placeholder@example.invalid",
-      placeholder: true,
+      href: "mailto:richardsamberi101@gmail.com",
     },
     {
       id: "github",
       label: "GitHub",
       kind: "profile",
       description: "Source code and commit history.",
-      href: "https://example.invalid/PLACEHOLDER-github-profile",
-      placeholder: true,
+      href: "https://github.com/Grim3ntrix",
     },
     {
       id: "linkedin",
       label: "LinkedIn",
       kind: "profile",
       description: "Professional background and history.",
-      href: "https://example.invalid/PLACEHOLDER-linkedin-profile",
-      placeholder: true,
+      href: "https://linkedin.com/in/richard-samberi",
     },
     {
       id: "resume",
       label: "Resume",
       kind: "document",
       description: "One-page CV.",
-      href: "https://example.invalid/PLACEHOLDER-resume.pdf",
-      placeholder: true,
+      href: "/resume/richard-samberi-resume.pdf",
     },
   ],
 };

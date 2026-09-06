@@ -28,6 +28,14 @@ coverage/
 # Keys and certificates
 *.pem
 
+# Personal documents — the resume PDF and certificate scans are real documents,
+# deliberately kept out of the remote repository. They live only in this working
+# copy under public/ so the site renders locally; a deployment must supply them
+# separately (see "Personal documents" in README.md). Git tracks everything else
+# in public/ — the placeholders are committed.
+public/resume
+public/certificates/
+
 # Logs
 *.log
 npm-debug.log*

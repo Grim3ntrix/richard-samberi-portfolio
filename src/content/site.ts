@@ -7,7 +7,7 @@ import type { SiteMeta } from "./types";
  * URL is emitted pointing at a domain that does not exist.
  */
 export const site: SiteMeta = {
-  title: "Richard Samberi — Developer Portfolio",
+  title: "Richard Samberi - Developer Portfolio",
   description:
     "Personal portfolio of Richard Samberi, Associate Software Engineer and Web Developer.",
   url: null,

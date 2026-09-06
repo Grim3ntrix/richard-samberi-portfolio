@@ -51,7 +51,7 @@ export function formatMonthYear(value: string): string {
 
 /** A date range, with a null end meaning current. */
 export function formatDateRange(start: string, end: string | null): string {
-  return `${formatMonthYear(start)} – ${end ? formatMonthYear(end) : "Present"}`;
+  return `${formatMonthYear(start)} - ${end ? formatMonthYear(end) : "Present"}`;
 }
 
 export function formatPeriod(period: ProjectPeriod): string {
@@ -65,8 +65,8 @@ export function formatPeriod(period: ProjectPeriod): string {
  * against a missing start date — a range would require inventing an enrolment year.
  */
 export function formatStudyPeriod(entry: EducationEntry): string | null {
-  if (entry.start && entry.end) return `${formatMonthYear(entry.start)} – ${formatMonthYear(entry.end)}`;
-  if (entry.start) return `${formatMonthYear(entry.start)} – Present`;
+  if (entry.start && entry.end) return `${formatMonthYear(entry.start)} - ${formatMonthYear(entry.end)}`;
+  if (entry.start) return `${formatMonthYear(entry.start)} - Present`;
   if (entry.end) return `Graduated ${formatMonthYear(entry.end)}`;
   return null;
 }

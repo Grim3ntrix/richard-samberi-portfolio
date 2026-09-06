@@ -281,10 +281,9 @@ Content decisions worth knowing later:
   `LinkId`, not merely left unused, so restoring it requires a type change and therefore a
   fresh decision. **Do not add a phone channel back without asking.**
 
-  One consequence is still open and belongs to the resume, not to the site: a publicly hosted
-  CV exposes whatever number is printed on it, and a linked PDF is indexable. The options are a
-  hosted copy with the number removed, a gated document, or accepting the exposure. Recorded
-  under "Missing information" so it is decided when the real resume is supplied.
+  One consequence was decided with the resume on 2026-09-06: the PDF is hosted in the repo
+  as supplied, with the number printed on it, and the exposure was accepted as part of that
+  decision. The site itself still publishes no number.
 
 ## Project case studies — Phase 5, removed 2026-09-05 at the developer's request
 
@@ -330,32 +329,84 @@ standing decisions that shaped the original content still apply:
 
 Required before the corresponding content can be written. Do not invent values — ask.
 
-Placeholder-filled for now (developer's explicit choice; swap in real values before
-deployment, and delete the `placeholder` flag on each entry in `contact.ts`):
+Resolved on 2026-09-06, from the developer's resume plus their decisions that day:
 
-- [ ] Professional email address
-- [ ] LinkedIn URL
-- [ ] Public GitHub profile URL to display (the git remote uses the account `Grim3ntrix` —
-      confirm whether that is the profile to showcase)
-- [ ] Resume / CV (hosted URL or file). Decide at the same time whether the hosted copy should
-      carry the phone number printed on the private version: the site lists no number, but a
-      linked PDF is public and indexable.
+- [x] Professional email address — `richardsamberi101@gmail.com`
+- [x] LinkedIn URL — `linkedin.com/in/richard-samberi`
+- [x] GitHub profile — `Grim3ntrix` (the git-remote account, developer-confirmed)
+- [x] Resume — hosted as a PDF in the repo at `/resume/richard-samberi-resume.pdf` (moved to the
+      developer on 2026-09-06), linked from the recruiter resources section. **Accepted
+      trade-off:** the PDF carries the phone number printed on it, so that number is public
+      and indexable through the hosted copy. The site itself still publishes no number.
+- [x] Credential metadata for all three certifications — issuers and dates from the resume;
+      scans supplied by the developer and hosted in `public/certificates/`, filenames
+      matching the entry ids. The `mic-p` entry was renamed `micp-basic-programming` and
+      expanded to "Multiple Income Creating Projects (MICP) - Basic Programming"
+      (DepEd Leyte Division, April 2020). Scrum Fundamentals Certified (SCRUMstudy,
+      August 2026) is `earned`, not `upcoming` — the developer completed it. Descriptions
+      for all three were written by the developer, including the OJT certificate's exact
+      training dates (January 25 to May 11, 2024) and the MICP certificate's school
+      (Mahaplag National High School - Lower, SY 2019-2020).
+- [x] Education institution and study period — Southern Leyte State University,
+      2020-08 to 2024-05.
+- [x] Location — Camputhaw, Cebu City, Philippines, shown in the hero and contact section.
 
-Supplied in Phase 4, but incomplete. Each entry is real; the missing metadata is flagged in
-the data rather than invented, and keeps the entry out of production until it lands:
+Presentation decisions made with the developer on 2026-09-06, all verified in the built
+HTML:
 
-- [ ] Credential issuers, dates, credential IDs, and verification URLs, for all three of
-      `Internship / OJT Certificate — 600 hours`, `MIC-P`, and `Scrum Fundamentals Certified`.
-      All three carry `placeholder: true`, so **production renders no credentials section at
-      all** today. Also confirm what `MIC-P` stands for — it is recorded exactly as written and
-      the acronym was deliberately not expanded.
-- [ ] Education: the institution name, and the enrolment year if the study period should show
-      as a range rather than "Graduated 2024". `education.ts` holds `null` for both.
-- [ ] Project screenshots. All three confirmed projects use a stand-in SVG that is stripped in
+- **Each link and the location has one content home.** The same four links were rendering
+  up to four times (hero actions, header nav, recruiter resources, contact section,
+  footer). Cut: the hero holds "View projects" and "Get in touch" only; the recruiter
+  section holds resume/GitHub/LinkedIn (email dropped — starting a conversation is the
+  contact section's job directly below); the contact section holds the preferred channel
+  only, as a plain description list; the footer keeps its small navigation row. Email now
+  appears twice (contact section + hero anchor), GitHub/LinkedIn/location twice each.
+  `RECRUITER_LINK_ORDER` no longer contains `email`.
+- **External links open in a new tab** (`target="_blank" rel="noopener"`) via `ActionLink`,
+  the header Resume link, and the footer links — references to open alongside, not
+  navigations away. Same-page section anchors never do, or the scroll would break.
+- **Certificate scans are clickable to full size** — the thumbnail links to the
+  full-resolution file, opening in a new tab. A lightbox was considered and declined: it
+  would need the site's first client component plus focus management to do what a plain
+  link does for free.
+- **Credential `issuedOn` goes through `formatMonthYear`** — it was passing raw `YYYY-MM`
+  to the metadata line while every other date on the page was formatted.
+- **No em or en dashes in any rendered string.** The developer reads both as
+  AI-generated. All prose, titles, credential names, issuers, separators, and the date
+  ranges in `format.ts` use plain hyphens now. Code comments keep theirs (never
+  rendered). When writing new copy for this repo: **no em dashes in rendered text.**
+- **`Holy Cross Gardens/First Le Marke Resources, Inc.`** — tight slash, no spaces, in
+  every occurrence (experience, issuer, description, alt text, comments). The resume
+  itself writes it asymmetrically (`Gardens/ First`); the site deliberately does not
+  follow the source document here.
+- The header nav still lists a curated five sections plus Resume, without Education or
+  Credentials — reconfirmed as intentional with the developer on 2026-09-06.
+
+Caching lesson from the same day: replacing a file under the same name (the MICP scan)
+serves stale copies from the browser's and dev server's caches — the thumbnail and the
+click-opened image then disagree. **Rename replaced assets rather than reusing their
+filename**, and hard-refresh locally after a swap.
+
+**The resume PDF and certificate scans are gitignored, not committed.** The developer's
+decision on 2026-09-06: the remote repository carries source only, the personal
+documents stay in the working copy. Entries in `.gitignore`: `public/resume`
+and `public/certificates/`. Consequences future sessions must know:
+
+- The content layer (`certifications.ts`, `contact.ts`) references these paths; the files
+  exist only in this working copy, so a fresh clone renders broken images until they are
+  copied back in. Filenames must match the certification entry ids.
+- **The deployment phase (Phase 9) must upload them separately** — a deploy-from-git
+  build will not contain them, and the deployed credentials section and resume link
+  would 404. This is recorded as a Phase 9 requirement.
+- `public/placeholders/` remains committed; only the real documents are ignored.
+
+Still missing, each real but incomplete in the data:
+
+- [ ] Project screenshots. Both confirmed projects use a stand-in SVG that is stripped in
       production, so those cards ship as text.
 - [ ] The real name of the point-of-sale work, plus a summary, role, stack, and period — if
-      it should be shown at all. Its dev-only sample entry was deleted on 2026-09-05 when the
-      developer cut the list to two projects; it comes back as a real entry only once its
+      it should be shown at all. Its dev-only sample entry was deleted on 2026-09-05 when
+      the developer cut the list to two projects; it comes back as a real entry only once its
       scope is confirmed.
 - [ ] Repository or live-demo links for any project. No project has a `links` array,
       because nothing was confirmed for them. (ItrackRepair's removal is separate — see
@@ -373,7 +424,6 @@ Still empty, pending a decision:
 - [ ] Preferred portfolio domain (`site.url` stays `null`; a placeholder canonical URL
       would tell search engines to index a host that does not exist)
 - [ ] Profile photo, if one should be shown
-- [ ] Location, if it should be shown
 - [ ] Availability / job-seeking status, if it should be shown (`profile.availability` is
       `null` — an incorrect "open to work" badge is a real-world problem, not a styling gap)
 - [ ] Confirm the preferred contact channel. `contact.preferredChannel` is set to `email`
@@ -409,11 +459,11 @@ Both remain **open**. Phase 4 changed neither token. Real content now exists, bu
 screenshots still do not, so the page still contains no imagery at all — which was half the
 reason to defer the judgement. Re-judge them against a page with screenshots in it.
 
-Of the four hero actions, only "View projects" resolves in production. Every contact link is
-still a placeholder, so in a production build `contact` has no content: "Get in touch", the
-contact section, the recruiter-resources section, and the header's Resume link are all dropped.
-Each appears automatically once its target has real content — which is the
-`isSectionAvailable()` rule doing its job, not a bug.
+All four hero actions resolved once the contact links went live on 2026-09-06; the hero
+was then cut to two actions (View projects, Get in touch) in the same-day de-duplication
+pass. The contact, recruiter-resources, and credentials sections and the header's Resume
+link all render in production now, from real content — the `isSectionAvailable()` rules
+doing their job.
 
 Four projects were `published` in `src/content/projects.ts` until 2026-09-05. The developer
 removed ItrackRepair (still in development, returning once complete), then the point-of-sale
@@ -424,6 +474,6 @@ is described as maintenance and enhancement of an **existing** system, never as 
 The experience section was corrected by the developer in the same pass and now holds two
 roles: the RFID work is stated as **Freelance Website Developer, Self-Employed**
 (2024-09 → 2024-10; the project card's period matches), and the internship is
-**Junior Website Developer at Holy Cross Gardens / FIRST LE MARKE, RESOURCES, INC.**
+**Junior Website Developer at Holy Cross Gardens/First Le Marke Resources, Inc.**
 (2024-01 → 2024-05, matching the memorial project card). The independent iRichSam role was removed together with ItrackRepair
 and returns with it.

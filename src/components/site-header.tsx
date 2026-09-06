@@ -68,12 +68,15 @@ export function SiteHeader() {
               {/*
                 Resume sits in the navigation rather than only in the contact section: it is
                 the single document a recruiter is most likely to be looking for. It is a
-                plain link, not an `ActionLink`, so it reads as part of the bar.
+                plain link, not an `ActionLink`, so it reads as part of the bar. New tab,
+                for the same reason as `ActionLink`: a reference to open alongside.
               */}
               {resume ? (
                 <li>
                   <a
                     href={resume.href}
+                    target="_blank"
+                    rel="noopener"
                     className="inline-flex min-h-11 items-center rounded-control text-small font-medium text-accent transition-colors duration-(--motion-fast) ease-standard hover:text-accent-strong"
                   >
                     {resume.label}

@@ -3,27 +3,19 @@ import type { EducationEntry } from "./types";
 /**
  * Education.
  *
- * The qualification, its specialisation, and the year it was awarded are confirmed facts
- * supplied by the developer, so the section renders in production.
+ * All values are confirmed facts from the developer's resume, supplied 2026-09-06: Southern
+ * Leyte State University, Bachelor of Science in Information Technology, Aug 2020 to
+ * May 2024. The section now renders with full metadata in production.
  *
- * Two fields are deliberately `null`. The institution name has not been supplied, and it
- * must not be inferred from anything else in this repository — an organisation appearing in
- * `experience.ts` is not evidence of where a degree was taken, and naming the wrong school
- * on a document used for job applications is a false credential claim. The enrolment year is
- * absent for the same reason: "graduated 2024" says nothing about when study began, and a
- * four-year assumption is a guess dressed as a fact.
- *
- * `getEducation()` substitutes an obvious stand-in for a null institution in development
- * only, so the layout can be evaluated without the placeholder ever reaching production.
- * Supply the real values and the stand-in disappears on its own.
+ * The focus line is unchanged; the resume names the same qualification and period.
  */
 export const education: readonly EducationEntry[] = [
   {
     id: "bsit",
     credential: "Bachelor of Science in Information Technology",
-    institution: null,
+    institution: "Southern Leyte State University",
     focus: "Major in Programming",
-    start: null,
-    end: "2024",
+    start: "2020-08",
+    end: "2024-05",
   },
 ];

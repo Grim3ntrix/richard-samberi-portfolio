@@ -3,61 +3,79 @@ import type { Certification } from "./types";
 /**
  * Certifications and professional credentials.
  *
- * All three entries carry `placeholder: true`, so they render in development and are dropped
- * from production by `getVisibleCertifications()`. That is deliberate and is the developer's
- * explicit choice: the credentials themselves are real, but their metadata — issuing
- * organisation, dates, credential IDs, verification URLs — has not been supplied, and a
- * credential shown without a verifiable issuer invites a recruiter to take it on trust. The
- * flag makes the layout evaluable now without publishing an unverifiable claim.
+ * All metadata was supplied by the developer on 2026-09-06, from their resume and the three
+ * certificate scans, so every entry renders in production.
  *
- * Two rules held here specifically:
+ * Resume facts worth keeping straight:
  *
- * - `MIC-P` is recorded exactly as the developer wrote it. The acronym is **not** expanded,
- *   because guessing what a credential stands for is guessing what the developer holds.
- * - Scrum Fundamentals Certified is `upcoming`, never `earned`. Presentation must surface
- *   that status — see the credential section in `page.tsx`.
- *
- * To publish one: supply the real issuer and metadata, then delete its `placeholder` flag.
+ * - The three credentials match the `Licenses & Certifications` section of the resume:
+ *   Scrum Fundamentals Certified (SCRUMstudy, August 2026), the 600-hour internship
+ *   certificate (Holy Cross Gardens/First Le Marke Resources, Inc., May 2024), and
+ *   MICP Basic Programming (Department of Education — Leyte Division, April 2020).
+ * - `MIC-P` was finally expanded: "Multiple Income Creating Projects (MICP)" — the resume
+ *   spells out the acronym, which resolves the earlier decision to record it verbatim.
+ * - Scrum Fundamentals Certified is `earned` (completed, per the developer) with the date
+ *   the resume states.
+ * - The certificate images are the developer's own scans, in `public/certificates/`.
+ *   Names match the entry ids. The MICP scan was briefly withdrawn on 2026-09-06 and
+ *   returned the same day as a corrected copy (all three scans are 3301×2551, so the
+ *   declared width/height is one true ratio).
  */
 export const certifications: readonly Certification[] = [
   {
+    id: "scrum-fundamentals-certified",
+    name: "Scrum Fundamentals Certified (SFC™)",
+    type: "certification",
+    status: "earned",
+    issuer: "SCRUMstudy",
+    issuedOn: "2026-08",
+    description: "Official certificate for Scrum Fundamentals Certified (SFC™), demonstrating " + 
+    "foundational knowledge of Scrum principles, roles, events, and practices.",
+    image: {
+      src: "/certificates/scrum-fundamentals-certified.jpg",
+      alt: "Scrum Fundamentals Certified (SFC™) certificate issued by SCRUMstudy",
+      width: 800,
+      height: 618,
+    },
+  },
+  {
     id: "ojt-600-hours",
-    name: "Internship / OJT Certificate — 600 hours",
+    name: "Internship / OJT Certificate - 600 hours",
     type: "internship-certificate",
     status: "earned",
-    issuer: null,
+    issuer: "Holy Cross Gardens/First Le Marke Resources, Inc.",
+    issuedOn: "2024-05",
     description:
-      "Completion of 600 hours of supervised on-the-job training as part of the " +
-      "Bachelor of Science in Information Technology programme.",
+      "Completed 600 hours of On-the-Job Training in Information Technology - Programming " +
+      "at Holy Cross Gardens/First Le Marke Resources, Inc. from January 25 to May 11, 2024, " +
+      "contributing to software development work involving Memorial Management & Inventory System.",
     image: {
-      src: "/placeholders/certificate.svg",
-      alt: "Placeholder graphic standing in for the OJT certificate scan, which has not been supplied yet",
+      src: "/certificates/ojt-600-hours.jpg",
+      alt:
+        "600-hour software development internship certificate issued by " +
+        "Holy Cross Gardens/First Le Marke Resources, Inc.",
       width: 800,
-      height: 566,
+      height: 618,
     },
-    placeholder: true,
   },
   {
-    id: "mic-p",
-    name: "MIC-P",
+    id: "micp-basic-programming",
+    name: "Multiple Income Creating Projects (MICP) - Basic Programming",
     type: "professional-credential",
     status: "earned",
-    issuer: null,
+    issuer: "Department of Education - Leyte Division",
+    issuedOn: "2020-04",
+    description: 
+    "Completed training in Basic Programming under the Multiple Income Creating Project (MICP) " + 
+    "curriculum on Information & Communication Technology (ICT), conducted at Mahaplag National High School - Lower " + 
+    "during School Year 2019-2020.",
     image: {
-      src: "/placeholders/certificate.svg",
-      alt: "Placeholder graphic standing in for the MIC-P certificate scan, which has not been supplied yet",
+      src: "/certificates/micp-basic-programming.jpg",
+      alt:
+        "Multiple Income Creating Projects (MICP) Basic Programming certificate " +
+        "issued by the Department of Education - Leyte Division",
       width: 800,
-      height: 566,
+      height: 618,
     },
-    placeholder: true,
-  },
-  {
-    id: "scrum-fundamentals-certified",
-    name: "Scrum Fundamentals Certified",
-    type: "certification",
-    status: "upcoming",
-    issuer: null,
-    description: "Planned certification covering Scrum roles, events, and artefacts.",
-    placeholder: true,
   },
 ];

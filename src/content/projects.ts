@@ -41,7 +41,7 @@ export const projects: readonly Project[] = [
     type: "web-application",
     lifecycle: "completed",
     period: { start: "2024-09", end: "2024-10" },
-    role: "Developer — backend logic, hardware integration, and access control",
+    role: "Developer - backend logic, hardware integration, and access control",
     summary:
       "An attendance system that records check-ins from RFID hardware and verifies them " +
       "against the location they were taken from.",
@@ -56,7 +56,7 @@ export const projects: readonly Project[] = [
       {
         ...PLACEHOLDER_SCREENSHOT,
         alt: "Placeholder graphic standing in for an RFID School Attendance screenshot, which has not been captured yet",
-        caption: "Development placeholder — awaiting a real screenshot.",
+        caption: "Development placeholder - awaiting a real screenshot.",
       },
     ],
   },
@@ -68,7 +68,7 @@ export const projects: readonly Project[] = [
     lifecycle: "maintained",
     period: { start: "2024-01", end: "2024-05" },
     role:
-      "Contributor during an internship — assigned enhancements, defect fixes, and testing " +
+      "Contributor during an internship - assigned enhancements, defect fixes, and testing " +
       "on an existing codebase",
     summary:
       "An established Laravel system for memorial and inventory records, which I " +
@@ -84,7 +84,7 @@ export const projects: readonly Project[] = [
       {
         ...PLACEHOLDER_SCREENSHOT,
         alt: "Placeholder graphic standing in for a Memorial Management & Inventory System screenshot, which has not been captured yet",
-        caption: "Development placeholder — awaiting a real screenshot.",
+        caption: "Development placeholder - awaiting a real screenshot.",
       },
     ],
   },

@@ -41,7 +41,7 @@ export const experience: readonly ExperienceEntry[] = [
   {
     id: "first-le-marke-internship",
     role: "Junior Website Developer",
-    organization: "Holy Cross Gardens / FIRST LE MARKE, RESOURCES, INC.",
+    organization: "Holy Cross Gardens/First Le Marke Resources, Inc.",
     start: "2024-01",
     end: "2024-05",
     employmentType: "internship",

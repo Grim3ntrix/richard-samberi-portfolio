@@ -117,6 +117,26 @@ Navigation is plain anchors, so it works with JavaScript disabled.
 - Node.js >= 20.9.0
 - npm
 
+## Personal documents
+
+The resume PDF (`public/resume/richard-samberi-resume.pdf`) and the certificate scans
+(`public/certificates/*.jpg`) are **real personal documents and are not committed**.
+They are gitignored, so the remote repository carries only source code.
+
+That means:
+
+- **This working copy** holds the files in `public/`, so the site renders and builds
+  exactly as deployed. Nothing else on the page depends on them being in git.
+- **A fresh clone will not contain them.** The credentials section and resume link
+  will reference files that do not exist in the clone. To restore them, copy the PDF
+  and the scans into `public/` from the working copy (filenames must match the entry
+  ids in `src/content/certifications.ts`), then hard-refresh if a browser has cached
+  an older copy under the same name.
+- **A deploy-from-git build will not contain them either.** The deployment phase must
+  upload the files to the host separately (direct upload or a CI step), or the
+  deployed credentials section will show broken images. This is a deliberate
+  decision, revisited in the deployment phase.
+
 ## Development
 
 ```bash
@@ -135,6 +155,8 @@ npm start              # serve the production build
 .claude/
   project-context.md   durable project context for Claude Code
 public/
+  certificates/        real certificate scans (gitignored — supplied locally, see
+                       "Personal documents" below)
   placeholders/
     project.svg        stand-in project screenshot (development only)
     certificate.svg    stand-in certificate scan (development only)

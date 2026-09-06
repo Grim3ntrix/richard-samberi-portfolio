@@ -14,7 +14,6 @@ import {
   getRecruiterLinks,
   getPreferredChannel,
   getVisibleCertifications,
-  getVisibleLinks,
   hasPlaceholderCertifications,
   hasPlaceholderLinks,
   hasPlaceholderProjects,
@@ -29,6 +28,7 @@ import {
   EMPLOYMENT_TYPE_LABEL,
   formatCredentialStatus,
   formatDateRange,
+  formatMonthYear,
   formatStudyPeriod,
   metaLine,
 } from "@/lib/format";
@@ -68,7 +68,6 @@ export default function HomePage() {
   const projects = orderProjects();
   const certifications = getVisibleCertifications();
   const recruiterLinks = getRecruiterLinks();
-  const contactChannels = getVisibleLinks();
   const preferredChannel = getPreferredChannel();
 
   return (
@@ -199,7 +198,7 @@ export default function HomePage() {
       {isSectionAvailable("skills") ? (
         <Section id="skills" title="Technologies" className={SECTION_RULE}>
           <p className="max-w-measure text-ink-muted">
-            The stack behind the projects above. Listed without proficiency ratings — the
+            The stack behind the projects above. Listed without proficiency ratings - the
             work is the evidence.
           </p>
           <dl className="grid gap-rhythm sm:grid-cols-2">
@@ -306,7 +305,9 @@ export default function HomePage() {
                     {metaLine(
                       CREDENTIAL_TYPE_LABEL[certification.type],
                       certification.issuer,
-                      certification.issuedOn,
+                      certification.issuedOn
+                        ? formatMonthYear(certification.issuedOn)
+                        : null,
                       certification.expiresOn
                         ? `Expires ${certification.expiresOn}`
                         : null,
@@ -323,15 +324,23 @@ export default function HomePage() {
                   ) : null}
 
                   {certification.image ? (
-                    <Image
-                      src={certification.image.src}
-                      alt={certification.image.alt}
-                      width={certification.image.width}
-                      height={certification.image.height}
-                      sizes="16rem"
-                      unoptimized={certification.image.src.endsWith(".svg")}
-                      className="h-auto w-full max-w-64 rounded-panel border border-line"
-                    />
+                    /*
+                     * The thumbnail links to the full-resolution scan (same src — Next
+                     * optimizes the rendered size down, the browser opens the original),
+                     * which opens in a new tab. A lightbox would need a client component
+                     * and focus management to do what a plain link does for free.
+                     */
+                    <a href={certification.image.src} target="_blank" rel="noopener">
+                      <Image
+                        src={certification.image.src}
+                        alt={certification.image.alt}
+                        width={certification.image.width}
+                        height={certification.image.height}
+                        sizes="16rem"
+                        unoptimized={certification.image.src.endsWith(".svg")}
+                        className="h-auto w-full max-w-64 rounded-panel border border-line transition-colors duration-(--motion-fast) ease-standard hover:border-line-strong"
+                      />
+                    </a>
                   ) : null}
 
                   {certification.credentialUrl ? (
@@ -442,37 +451,30 @@ export default function HomePage() {
             {contact.blurb.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
             ))}
-            {preferredChannel ? (
-              <p className="text-small text-ink-muted">
-                Best reached by {preferredChannel.label.toLowerCase()}.
-              </p>
-            ) : null}
           </div>
 
           {/*
+            The conversation channel only. Profile and document links each have one
+            content home — the recruiter-resources section above — and repeating them here
+            displayed the same destinations twice in a row. Cut on 2026-09-06.
             A description list: each channel is a labelled value, which is what a contact
-            method is. Location comes from the profile rather than the link registry, because
-            it is a fact about the developer and not somewhere to click.
+            method is.
           */}
           <dl className="flex flex-col gap-3">
-            {contactChannels.map((link) => (
-              <div key={link.id} className="flex flex-col gap-0.5">
-                <dt className={FIELD_LABEL}>{link.label}</dt>
+            {preferredChannel ? (
+              <div className="flex flex-col gap-0.5">
+                <dt className={FIELD_LABEL}>{preferredChannel.label}</dt>
                 <dd className="text-small">
-                  <a className="link" href={link.href}>
-                    {link.href.replace(/^mailto:/, "")}
+                  <a className="link" href={preferredChannel.href}>
+                    {preferredChannel.href.replace(/^mailto:/, "")}
                   </a>
-                  {link.description ? (
-                    <span className="text-ink-subtle"> — {link.description}</span>
+                  {preferredChannel.description ? (
+                    <span className="text-ink-subtle">
+                      {" "}
+                      - {preferredChannel.description}
+                    </span>
                   ) : null}
                 </dd>
-              </div>
-            ))}
-
-            {profile.location ? (
-              <div className="flex flex-col gap-0.5">
-                <dt className={FIELD_LABEL}>Location</dt>
-                <dd className="text-small text-ink-muted">{profile.location}</dd>
               </div>
             ) : null}
           </dl>
